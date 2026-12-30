@@ -625,64 +625,70 @@
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'gta6-banpo-quest';
-    const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let stateDocRef = null;
-    let unsubscribe = null;
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'gta6-banpo-quest';
+const rawConfig = {
+  apiKey: "AIzaSyAfor8U-Ouy07bKJ0AAveNzK_8EjsjVBsk",
+  authDomain: "banpo-quest.firebaseapp.com",
+  projectId: "banpo-quest",
+  storageBucket: "banpo-quest.firebasestorage.app",
+  messagingSenderId: "1016780709313",
+  appId: "1:1016780709313:web:d7c45e3c363ee776b02340"
+};
+let db = null;
+let auth = null;
+let currentUser = null;
+let stateDocRef = null;
+let unsubscribe = null;
 
-    function updateSyncUI(status, label, mobileLabel) {
-      const sDot = document.getElementById('sidebar-sync-dot');
-      const sText = document.getElementById('sidebar-sync-text');
-      const mDot = document.getElementById('mobile-sync-dot');
-      const mText = document.getElementById('mobile-sync-text');
-      const sBadge = document.getElementById('sidebar-sync-badge');
-      const mBadge = document.getElementById('mobile-sync-badge');
+function updateSyncUI(status, label, mobileLabel) {
+  const sDot = document.getElementById('sidebar-sync-dot');
+  const sText = document.getElementById('sidebar-sync-text');
+  const mDot = document.getElementById('mobile-sync-dot');
+  const mText = document.getElementById('mobile-sync-text');
+  const sBadge = document.getElementById('sidebar-sync-badge');
+  const mBadge = document.getElementById('mobile-sync-badge');
 
-      const colorMap = {
-        synced: {
-          dot: 'bg-emerald-400',
-          badge: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-        },
-        connecting: {
-          dot: 'bg-amber-400 animate-pulse',
-          badge: 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-        },
-        offline: {
-          dot: 'bg-rose-400',
-          badge: 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-        }
-      };
-
-      const style = colorMap[status] || colorMap.connecting;
-      if (sDot) sDot.className = `w-1.5 h-1.5 rounded-full ${style.dot}`;
-      if (sText) sText.textContent = label;
-      if (mDot) mDot.className = `w-1.5 h-1.5 rounded-full ${style.dot}`;
-      if (mText) mText.textContent = mobileLabel;
-      if (sBadge) sBadge.className = `inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${style.badge}`;
-      if (mBadge) mBadge.className = `inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap ${style.badge}`;
+  const colorMap = {
+    synced: {
+      dot: 'bg-emerald-400',
+      badge: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+    },
+    connecting: {
+      dot: 'bg-amber-400 animate-pulse',
+      badge: 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+    },
+    offline: {
+      dot: 'bg-rose-400',
+      badge: 'bg-rose-500/15 border-rose-500/30 text-rose-300'
     }
+  };
 
-    async function pushCloudState(questsList, completedIdsArray) {
-      if (!currentUser || !stateDocRef) return;
-      try {
-        await setDoc(stateDocRef, {
-          quests: questsList,
-          completedIds: completedIdsArray,
-          updatedAt: Date.now()
-        }, { merge: true });
-      } catch (err) {
-        console.warn('Firestore write failed:', err);
-        updateSyncUI('offline', '동기화 오류', 'ERR');
-      }
-    }
+  const style = colorMap[status] || colorMap.connecting;
+  if (sDot) sDot.className = `w-1.5 h-1.5 rounded-full ${style.dot}`;
+  if (sText) sText.textContent = label;
+  if (mDot) mDot.className = `w-1.5 h-1.5 rounded-full ${style.dot}`;
+  if (mText) mText.textContent = mobileLabel;
+  if (sBadge) sBadge.className = `inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${style.badge}`;
+  if (mBadge) mBadge.className = `inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap ${style.badge}`;
+}
 
-    window.__banpoSync = {
-      saveState: pushCloudState
-    };
+async function pushCloudState(questsList, completedIdsArray) {
+  if (!currentUser || !stateDocRef) return;
+  try {
+    await setDoc(stateDocRef, {
+      quests: questsList,
+      completedIds: completedIdsArray,
+      updatedAt: Date.now()
+    }, { merge: true });
+  } catch (err) {
+    console.warn('Firestore write failed:', err);
+    updateSyncUI('offline', '동기화 오류', 'ERR');
+  }
+}
 
+window.__banpoSync = {
+  saveState: pushCloudState
+};   
     async function initFirebaseSync() {
       if (!rawConfig) {
         updateSyncUI('offline', '로컬 모드', 'LOCAL');
