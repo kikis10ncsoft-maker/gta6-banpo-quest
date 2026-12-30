@@ -839,25 +839,26 @@ renderWantedHUD();
             updateSyncUI('synced', '실시간 동기화 중', 'SYNCED');
             if (snapshot.exists()) {
               const data = snapshot.data();
-          if (data?.wanted) {
-            wantedState = {
-              level: Number(data.wanted.level) || 0,
-              expiresAt: Number(data.wanted.expiresAt) || 0,
-              reason: data.wanted.reason || ''
-            };
-            renderWantedHUD();
-          }
-          if (typeof window.__applyRemoteQuestState === 'function') {
-            window.__applyRemoteQuestState(data);
-          }
-else {
+              if (data?.wanted) {
+                wantedState = {
+                  level: Number(data.wanted.level) || 0,
+                  expiresAt: Number(data.wanted.expiresAt) || 0,
+                  reason: data.wanted.reason || ''
+                };
+                renderWantedHUD();
+              }
+              if (typeof window.__applyRemoteQuestState === 'function') {
+                window.__applyRemoteQuestState(data);
+              }
+            } else {
               // Seed initial default state if document doesn't exist yet
               if (typeof window.__getCurrentQuestState === 'function') {
                 const init = window.__getCurrentQuestState();
                 pushCloudState(init.quests, init.completedIds);
+              }
             }
-        },
-        (error) => {
+          },
+          (error) => {
             console.warn('Firestore snapshot error:', error);
             updateSyncUI('offline', '연결 끊김', 'OFF');
           }
