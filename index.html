@@ -888,7 +888,7 @@ async function bumpWantedLevel(reasonLabel) {
     reason: reasonLabel
   };
 renderWantedHUD();
-playWantedSiren(nextLevel);
+sirenLoop.start(nextLevel);
   if (currentUser && stateDocRef) {
     try {
       await setDoc(stateDocRef, {
@@ -904,6 +904,7 @@ playWantedSiren(nextLevel);
 async function clearWantedLevel() {
   wantedState = { level: 0, expiresAt: 0, reason: '' };
   renderWantedHUD();
+  sirenLoop.stop();
   if (currentUser && stateDocRef) {
     await setDoc(stateDocRef, { wanted: wantedState, updatedAt: Date.now() }, { merge: true });
   }
@@ -912,7 +913,10 @@ async function clearWantedLevel() {
 document.getElementById('btn-wanted-wrong')?.addEventListener('click', () => bumpWantedLevel('wrong_item'));
 document.getElementById('btn-wanted-wife')?.addEventListener('click', () => bumpWantedLevel('wife_add'));
 document.getElementById('btn-wanted-clear')?.addEventListener('click', clearWantedLevel);
-
+document.getElementById('btn-siren-mute')?.addEventListener('click', (e) => {
+  const muted = sirenLoop.toggleMute();
+  e.currentTarget.textContent = muted ? '🔇 음소거' : '🔊 사이렌';
+});
     window.__setWantedWifeMode = function (isWifeMode) {
   const wifeBtn = document.getElementById('btn-wanted-wife');
   if (!wifeBtn) return;
