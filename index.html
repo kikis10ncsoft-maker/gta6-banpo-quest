@@ -243,22 +243,30 @@
 .wanted-star-empty {
   color: rgba(255, 255, 255, 0.22);
 }
+ #wanted-hud,
+#wanted-hud button {
+  opacity: 1;
+  position: relative;
+}
+#wanted-hud {
+  position: fixed;
+}
   </style>
 </head>
 <body class="relative flex h-full w-full overflow-hidden">
-<div id="wanted-hud" class="fixed top-4 right-4 z-50 flex flex-col items-end gap-1 pointer-events-auto">
-  <div class="flex items-center gap-1.5 rounded-xl bg-black/80 px-3 py-2 border border-amber-400/40 backdrop-blur">
+<div id="wanted-hud" class="fixed top-16 right-3 z-[9999] flex flex-col items-end gap-1.5 pointer-events-auto max-w-[calc(100vw-24px)]">
+  <div class="flex items-center gap-1.5 rounded-xl bg-[#12121e] px-3 py-2 border border-amber-400/80 shadow-xl">
     <div id="wanted-stars" class="flex items-center gap-0.5 text-lg leading-none"></div>
     <span id="wanted-timer" class="ml-1 font-mono text-xs text-amber-300 hidden"></span>
   </div>
-  <div class="flex items-center gap-1">
-    <button id="btn-wanted-wrong" type="button" class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] font-bold text-rose-200 border border-rose-400/30">
+  <div class="flex items-center gap-1.5 flex-wrap justify-end">
+    <button id="btn-wanted-wrong" type="button" class="rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white border border-rose-300/60 shadow whitespace-nowrap active:scale-95">
       +1 ★ 오답구매
     </button>
-    <button id="btn-wanted-wife" type="button" class="rounded-lg bg-fuchsia-500/20 px-2 py-1 text-[11px] font-bold text-fuchsia-200 border border-fuchsia-400/30">
+    <button id="btn-wanted-wife" type="button" class="rounded-lg bg-fuchsia-600 px-2.5 py-1.5 text-[11px] font-bold text-white border border-fuchsia-300/60 shadow whitespace-nowrap active:scale-95">
       +1 ★ 와이프추가
     </button>
-    <button id="btn-wanted-clear" type="button" class="rounded-lg bg-white/10 px-2 py-1 text-[11px] text-white/70">
+    <button id="btn-wanted-clear" type="button" class="rounded-lg bg-[#262638] px-2.5 py-1.5 text-[11px] font-bold text-white border border-white/25 whitespace-nowrap active:scale-95">
       해제
     </button>
   </div>
