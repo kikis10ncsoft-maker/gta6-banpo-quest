@@ -844,12 +844,17 @@
     let pickedMarker = null;
     let userMarker = null;
 
-    function saveQuests() {
-      // Sync live state to Firestore instead of localStorage
-      if (window.__banpoSync && typeof window.__banpoSync.saveState === 'function') {
+   function saveQuests() {
+    try {
+        localStorage.setItem('banpo_quests_v1', JSON.stringify(quests));
+        localStorage.setItem('banpo_completed_v1', JSON.stringify(Array.from(completedIds)));
+    } catch (e) {}
+
+    // Sync live state to Firestore if connected
+    if (window.__banpoSync && typeof window.__banpoSync.saveState === 'function') {
         window.__banpoSync.saveState(quests, Array.from(completedIds));
-      }
     }
+}
 
     // Exposed hooks for Firebase real-time module
     window.__getCurrentQuestState = () => ({
@@ -1361,6 +1366,25 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      try {
+    const savedQuests = localStorage.getItem('banpo_quests_v1');
+    const savedCompleted = localStorage.getItem('banpo_completed_v1');
+    if (savedQuests) {
+      const parsed = JSON.parse(savedQuests);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        quests = parsed;
+      }
+    }
+    if (savedCompleted) {
+      const parsedIds = JSON.parse(savedCompleted);
+      if (Array.isArray(parsedIds)) {
+        completedIds = new Set(parsedIds);
+      }
+    }
+    const firstPending = quests.findIndex(q => !completedIds.has(q.id));
+    activeIdx = firstPending === -1 ? Math.max(0, quests.length - 1) : firstPending;
+    selectedIdx = Math.min(activeIdx, Math.max(0, quests.length - 1));
+  } catch (e) {}
       initMap();
       renderPresets();
       renderAll();
