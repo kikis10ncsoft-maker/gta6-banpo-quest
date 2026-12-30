@@ -799,6 +799,10 @@ document.getElementById('btn-wanted-wrong')?.addEventListener('click', () => bum
 document.getElementById('btn-wanted-wife')?.addEventListener('click', () => bumpWantedLevel('wife_add'));
 document.getElementById('btn-wanted-clear')?.addEventListener('click', clearWantedLevel);
 
+    window.__setWantedWifeMode = function (isWifeMode) {
+  const wifeBtn = document.getElementById('btn-wanted-wife');
+  if (!wifeBtn) return;
+};
 setInterval(renderWantedHUD, 1000);
 renderWantedHUD();
     async function initFirebaseSync() {
