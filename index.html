@@ -765,7 +765,50 @@ function renderWantedHUD() {
     timerEl.classList.add('hidden');
   }
 }
+// GTA 스타일 경찰차 사이렌 효과음 (별 파일 없이 Web Audio로 생성)
+function playWantedSiren(level = 1) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = window.__wantedAudioCtx || (window.__wantedAudioCtx = new AudioCtx());
+    if (ctx.state === 'suspended') ctx.resume();
 
+    const now = ctx.currentTime;
+    const cycles = Math.min(4, Math.max(2, level)); // 별이 높을수록 더 길게
+    const step = level >= 4 ? 0.24 : 0.32;          // 별이 높을수록 더 빠르게
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth'; // 사이렌 특유의 날카로운 톤
+
+    // 부드럽게 먹힌 경찰차 스피커 느낌
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1800, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.05);
+
+    for (let i = 0; i < cycles; i++) {
+      const t = now + i * step * 2;
+      osc.frequency.setValueAtTime(680, t);
+      osc.frequency.linearRampToValueAtTime(1180, t + step);
+      osc.frequency.linearRampToValueAtTime(680, t + step * 2);
+    }
+
+    const endTime = now + cycles * step * 2;
+    gain.gain.linearRampToValueAtTime(0.001, endTime);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(endTime + 0.02);
+  } catch (err) {
+    console.warn('Siren audio failed:', err);
+  }
+}
 async function bumpWantedLevel(reasonLabel) {
   const nextLevel = Math.min(MAX_WANTED, (wantedState.level || 0) + 1);
   wantedState = {
@@ -773,8 +816,8 @@ async function bumpWantedLevel(reasonLabel) {
     expiresAt: Date.now() + WANTED_DURATION_MS,
     reason: reasonLabel
   };
-  renderWantedHUD();
-
+renderWantedHUD();
+playWantedSiren(nextLevel);
   if (currentUser && stateDocRef) {
     try {
       await setDoc(stateDocRef, {
