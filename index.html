@@ -265,10 +265,11 @@
     </button>
     <button id="btn-wanted-wife" type="button" class="rounded-lg bg-fuchsia-600 px-2.5 py-1.5 text-[11px] font-bold text-white border border-fuchsia-300/60 shadow whitespace-nowrap active:scale-95">
       +1 ★ 와이프추가
-    </button>
-    <button id="btn-wanted-clear" type="button" class="rounded-lg bg-[#262638] px-2.5 py-1.5 text-[11px] font-bold text-white border border-white/25 whitespace-nowrap active:scale-95">
-      해제
-    </button>
+<button id="btn-wanted-clear" type="button" class="rounded-lg bg-[#262638] px-2.5 py-1.5 text-[11px] font-bold text-white border border-white/25 whitespace-nowrap active:scale-95">
+        해제
+      </button>
+      <button id="btn-siren-mute" type="button" class="rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-white border border-white/20 whitespace-nowrap active:scale-95">🔊 사이렌</button>
+    </div>
   </div>
 </div>
   <!-- Mobile Top Header Bar -->
@@ -765,50 +766,120 @@ function renderWantedHUD() {
     timerEl.classList.add('hidden');
   }
 }
-// GTA 스타일 경찰차 사이렌 효과음 (별 파일 없이 Web Audio로 생성)
-function playWantedSiren(level = 1) {
-  try {
+// GTA 스타일 경찰차 사이렌 루프 (별 유지 중 반복 재생 / 별 0 또는 음소거 시 정지)
+const sirenLoop = {
+  ctx: null,
+  masterGain: null,
+  timerId: null,
+  muted: false,
+  activeLevel: 0,
+
+  ensureCtx() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = window.__wantedAudioCtx || (window.__wantedAudioCtx = new AudioCtx());
-    if (ctx.state === 'suspended') ctx.resume();
+    if (!AudioCtx) return null;
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : 0.16;
+      this.masterGain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  },
+
+  // 한 사이클(약 1.1초): 유럽/GTA식 '위-오' 웨이브 + 미국/GTA식 '삐-뽀' 하모닉
+  playBurst(level) {
+    if (this.muted || level <= 0) return;
+    const ctx = this.ensureCtx();
+    if (!ctx || !this.masterGain) return;
 
     const now = ctx.currentTime;
-    const cycles = Math.min(4, Math.max(2, level)); // 별이 높을수록 더 길게
-    const step = level >= 4 ? 0.24 : 0.32;          // 별이 높을수록 더 빠르게
+    const dur = level >= 4 ? 0.85 : 1.15;
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth'; // 사이렌 특유의 날카로운 톤
+    // 1) 메인 사이렌 (부드러운 웨이브)
+    const mainOsc = ctx.createOscillator();
+    const mainFilter = ctx.createBiquadFilter();
+    const mainGain = ctx.createGain();
+    mainOsc.type = 'triangle';
+    mainFilter.type = 'bandpass';
+    mainFilter.frequency.setValueAtTime(1100, now);
+    mainFilter.Q.value = 1.4;
 
-    // 부드럽게 먹힌 경찰차 스피커 느낌
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1800, now);
+    const lowHz = 560 + Math.min(level, 5) * 25;
+    const highHz = 1120 + Math.min(level, 5) * 65;
+    mainOsc.frequency.setValueAtTime(lowHz, now);
+    mainOsc.frequency.exponentialRampToValueAtTime(highHz, now + dur * 0.52);
+    mainOsc.frequency.exponentialRampToValueAtTime(lowHz, now + dur);
 
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.05);
+    mainGain.gain.setValueAtTime(0.001, now);
+    mainGain.gain.linearRampToValueAtTime(0.65, now + 0.06);
+    mainGain.gain.setValueAtTime(0.65, now + dur - 0.12);
+    mainGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
-    for (let i = 0; i < cycles; i++) {
-      const t = now + i * step * 2;
-      osc.frequency.setValueAtTime(680, t);
-      osc.frequency.linearRampToValueAtTime(1180, t + step);
-      osc.frequency.linearRampToValueAtTime(680, t + step * 2);
+    mainOsc.connect(mainFilter);
+    mainFilter.connect(mainGain);
+    mainGain.connect(this.masterGain);
+
+    // 2) 서브 톤 (별 3개 이상일 때만 얹는 긴급 펄스)
+    if (level >= 3) {
+      const subOsc = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(highHz * 1.5, now);
+      subGain.gain.setValueAtTime(0.001, now);
+      subGain.gain.linearRampToValueAtTime(0.18, now + 0.04);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.7);
+      subOsc.connect(subGain);
+      subGain.connect(this.masterGain);
+      subOsc.start(now);
+      subOsc.stop(now + dur * 0.72);
     }
 
-    const endTime = now + cycles * step * 2;
-    gain.gain.linearRampToValueAtTime(0.001, endTime);
+    mainOsc.start(now);
+    mainOsc.stop(now + dur + 0.02);
+  },
 
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
+  start(level) {
+    const lv = Number(level) || 0;
+    if (lv <= 0) {
+      this.stop();
+      return;
+    }
+    this.activeLevel = lv;
+    if (this.timerId) return; // 이미 돌고 있으면 레벨만 갱신
 
-    osc.start(now);
-    osc.stop(endTime + 0.02);
-  } catch (err) {
-    console.warn('Siren audio failed:', err);
+    this.playBurst(this.activeLevel);
+    const intervalMs = this.activeLevel >= 4 ? 920 : 1240;
+    this.timerId = setInterval(() => {
+      if (wantedState.level <= 0 || Date.now() >= (wantedState.expiresAt || 0)) {
+        this.stop();
+        return;
+      }
+      this.playBurst(this.activeLevel);
+    }, intervalMs);
+  },
+
+  stop() {
+    this.activeLevel = 0;
+    if (this.timerId) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+  },
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.16, this.ctx.currentTime, 0.03);
+    }
+    if (!this.muted && wantedState.level > 0) {
+      this.start(wantedState.level);
+    }
+    return this.muted;
   }
-}
+};
 async function bumpWantedLevel(reasonLabel) {
   const nextLevel = Math.min(MAX_WANTED, (wantedState.level || 0) + 1);
   wantedState = {
