@@ -855,10 +855,9 @@ else {
               if (typeof window.__getCurrentQuestState === 'function') {
                 const init = window.__getCurrentQuestState();
                 pushCloudState(init.quests, init.completedIds);
-              }
             }
-          },
-          (error) => {
+        },
+        (error) => {
             console.warn('Firestore snapshot error:', error);
             updateSyncUI('offline', '연결 끊김', 'OFF');
           }
