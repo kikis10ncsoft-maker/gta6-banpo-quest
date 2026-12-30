@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GTA VI : 반포동 심부름 퀘스트 (GTAdB Style)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet.js (Real Interactive Map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Montserrat:ital,wght@0,600;0,700;0,800;0,900;1,900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #12121e;
+      font-family: 'Noto Sans KR', sans-serif;
+      color: #f8fafc;
+    }
+
+    .font-display {
+      font-family: 'Montserrat', 'Black Han Sans', sans-serif;
+    }
+
+    /* GTAdB Inspired Colors */
+    .gtadb-sidebar {
+      background: #12121e;
+      border-right: 1px solid #2d2842;
+      box-shadow: 8px 0 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .gtadb-panel {
+      background: #1a1829;
+      border: 1px solid #2d2842;
+    }
+
+    .gtadb-popup {
+      background: #1b1929;
+      border: 1px solid #383152;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .gtadb-gradient {
+      background: linear-gradient(90deg, #e024a9 0%, #8b2cf5 100%);
+    }
+
+    .gtadb-gradient-glow {
+      background: linear-gradient(90deg, #e024a9 0%, #8b2cf5 100%);
+      box-shadow: 0 0 16px rgba(224, 36, 169, 0.45);
+    }
+
+    /* Bright, clean map matching GTAdB screenshot */
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #e2e8f0;
+    }
+
+    .leaflet-tile-pane {
+      filter: saturate(1.12) brightness(1.02) contrast(0.98);
+    }
+
+    .leaflet-control-attribution {
+      background: rgba(18, 18, 30, 0.78) !important;
+      color: rgba(255, 255, 255, 0.65) !important;
+      font-size: 9px !important;
+      padding: 2px 6px !important;
+      border-radius: 6px 0 0 0;
+    }
+    .leaflet-control-attribution a {
+      color: #f472b6 !important;
+    }
+
+    /* Toggle Switch */
+    .gtadb-toggle {
+      position: relative;
+      width: 42px;
+      height: 22px;
+      border-radius: 999px;
+      background: #2b2740;
+      border: 1px solid #3f385c;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    .gtadb-toggle.active {
+      background: linear-gradient(90deg, #e024a9 0%, #8b2cf5 100%);
+      border-color: #f472b6;
+      box-shadow: 0 0 12px rgba(224, 36, 169, 0.45);
+    }
+    .gtadb-toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.25s ease;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    .gtadb-toggle.active::after {
+      transform: translateX(20px);
+    }
+
+    /* Vibrant Red / White-bordered Circular Quest Marker (Matching GTAdB Screenshot) */
+    .gtadb-marker-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .gtadb-marker-pulse {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid #e024a9;
+      background: rgba(224, 36, 169, 0.18);
+      animation: markerPulse 1.7s infinite ease-out;
+    }
+
+    .gtadb-marker-circle {
+      position: relative;
+      z-index: 2;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 3px solid #ffffff;
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .gtadb-marker-wrap:hover .gtadb-marker-circle,
+    .gtadb-marker-selected .gtadb-marker-circle {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 4px rgba(224, 36, 169, 0.4), 0 6px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    .gtadb-marker-done .gtadb-marker-circle {
+      background: #10b981;
+      border-color: #ffffff;
+    }
+
+    .gtadb-marker-locked .gtadb-marker-circle {
+      background: #64748b;
+      border-color: #e2e8f0;
+      opacity: 0.9;
+    }
+
+    @keyframes markerPulse {
+      0% { transform: scale(0.85); opacity: 0.95; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #12121e;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #2d2842;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #8b2cf5;
+    }
+
+    /* Equalizer Bars for Audio Player */
+    .eq-bar {
+      width: 3px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #f472b6 0%, #8b2cf5 100%);
+      height: 6px;
+      transition: height 0.15s ease;
+    }
+    .eq-playing .eq-bar:nth-child(1) { animation: eqBounce 0.55s infinite ease-in-out alternate; }
+    .eq-playing .eq-bar:nth-child(2) { animation: eqBounce 0.42s 0.1s infinite ease-in-out alternate; }
+    .eq-playing .eq-bar:nth-child(3) { animation: eqBounce 0.62s 0.2s infinite ease-in-out alternate; }
+    .eq-playing .eq-bar:nth-child(4) { animation: eqBounce 0.48s 0.15s infinite ease-in-out alternate; }
+
+    @keyframes eqBounce {
+      0% { height: 4px; }
+      100% { height: 16px; }
+    }
+
+    /* User GPS Marker */
+    .user-gps-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #3b82f6;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.3), 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Right edge coordinate rail */
+    .coord-rail {
+      background: rgba(18, 18, 30, 0.88);
+      border-left: 1px solid #2d2842;
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body class="relative flex h-full w-full overflow-hidden">
+
+  <!-- Mobile Top Header Bar -->
+  <header class="md:hidden fixed top-0 left-0 right-0 z-40 h-14 px-3 bg-[#12121e]/95 border-b border-[#2d2842] backdrop-blur-md flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="mobile-menu-btn" class="w-9 h-9 rounded-lg bg-[#1a1829] border border-[#2d2842] flex items-center justify-center text-white shrink-0" aria-label="메뉴 열기">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="flex items-center gap-2 min-w-0">
+        <!-- Mobile GTA VI Banpo Inline SVG Logo -->
+        <svg class="h-10 w-auto shrink-0 drop-shadow-[0_2px_8px_rgba(224,36,169,0.45)]" viewBox="0 0 210 116" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Grand Theft Auto VI 반포">
+          <defs>
+            <linearGradient id="viGradMobile" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4f46e5" />
+              <stop offset="28%" stop-color="#c026d3" />
+              <stop offset="60%" stop-color="#f43f5e" />
+              <stop offset="86%" stop-color="#fb923c" />
+              <stop offset="100%" stop-color="#facc15" />
+            </linearGradient>
+            <clipPath id="viClipMobile">
+              <path d="M10 10 H48 L74 72 L100 10 H136 L94 104 H54 Z M144 10 H178 V104 H144 Z" />
+            </clipPath>
+          </defs>
+          <!-- Glowing Outer VI Silhouette -->
+          <path d="M10 10 H48 L74 72 L100 10 H136 L94 104 H54 Z M144 10 H178 V104 H144 Z" fill="url(#viGradMobile)" stroke="#3b0764" stroke-width="6" stroke-linejoin="round" />
+          <!-- Subtle Palm Tree Silhouettes inside VI -->
+          <g clip-path="url(#viClipMobile)" opacity="0.34" fill="#3b0764">
+            <path d="M50 108 Q58 76 66 56 Q52 52 38 60 Q48 44 64 46 Q56 30 44 26 Q62 26 70 40 Q78 24 94 26 Q82 34 76 46 Q92 42 104 54 Q88 52 74 56 Q66 78 60 108 Z" />
+            <path d="M150 108 Q154 84 158 68 Q144 66 134 74 Q144 58 158 60 Q152 46 140 42 Q156 42 164 56 Q172 42 184 44 Q174 52 168 60 Q180 58 190 68 Q176 66 164 68 Q160 86 158 108 Z" />
+          </g>
+          <!-- Stacked Bold Condensed Text: grand / theft / auto -->
+          <g font-family="'Montserrat', 'Black Han Sans', sans-serif" font-weight="900" text-anchor="middle" fill="#ffffff" stroke="#0b0914" stroke-width="8" paint-order="stroke fill" letter-spacing="-1">
+            <text x="86" y="42" font-size="33">grand</text>
+            <text x="90" y="68" font-size="33">theft</text>
+            <text x="88" y="94" font-size="33">auto</text>
+          </g>
+          <!-- Neon Accent "반포" Badge -->
+          <g transform="translate(128, 72)">
+            <rect x="0" y="0" width="72" height="32" rx="8" fill="#12121e" stroke="#f472b6" stroke-width="3" />
+            <text x="36" y="22.5" font-family="'Black Han Sans', 'Noto Sans KR', sans-serif" font-size="20" text-anchor="middle" fill="#ffffff" stroke="#000000" stroke-width="2" paint-order="stroke fill">반포</text>
+          </g>
+        </svg>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="mobile-mode-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-full gtadb-gradient text-white whitespace-nowrap">HUSBAND</span>
+            <span id="mobile-sync-badge" class="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 whitespace-nowrap">
+              <span id="mobile-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="mobile-sync-text">SYNC</span>
+            </span>
+          </div>
+          <p id="mobile-cash-pill" class="text-[11px] font-display font-extrabold text-[#4ade80] tabular-nums leading-tight mt-0.5">$0 Earned</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="mobile-audio-btn" class="h-9 px-2.5 rounded-lg bg-[#1a1829] border border-[#2d2842] flex items-center gap-1.5 text-[11px] font-bold text-white">
+        <div id="mobile-eq" class="flex items-end gap-[2px] h-4">
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+        </div>
+        <span>BEAT</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Backdrop for Sidebar Drawer -->
+  <div id="sidebar-backdrop" class="md:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs hidden"></div>
+
+  <!-- Left GTAdB Dark Navy/Purple Sidebar -->
+  <aside id="sidebar" class="gtadb-sidebar fixed md:static top-0 left-0 bottom-0 z-50 w-[320px] max-w-[88vw] h-full flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out shrink-0">
+    <!-- Brand Header -->
+    <div class="p-4 pb-3 border-b border-[#2d2842]">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Sidebar GTA VI Banpo Inline SVG Logo -->
+          <svg class="h-14 w-auto shrink-0 drop-shadow-[0_4px_14px_rgba(224,36,169,0.5)]" viewBox="0 0 216 118" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Grand Theft Auto VI 반포">
+            <defs>
+              <linearGradient id="viGradSidebar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="22%" stop-color="#6366f1" />
+                <stop offset="50%" stop-color="#e024a9" />
+                <stop offset="80%" stop-color="#fb923c" />
+                <stop offset="100%" stop-color="#facc15" />
+              </linearGradient>
+              <clipPath id="viClipSidebar">
+                <path d="M10 10 H48 L74 72 L100 10 H136 L94 104 H54 Z M144 10 H178 V104 H144 Z" />
+              </clipPath>
+            </defs>
+            <!-- Outer Glow Stroke -->
+            <path d="M10 10 H48 L74 72 L100 10 H136 L94 104 H54 Z M144 10 H178 V104 H144 Z" fill="url(#viGradSidebar)" stroke="#3b0764" stroke-width="6.5" stroke-linejoin="round" />
+            <!-- Palm Tree Silhouettes layered inside VI -->
+            <g clip-path="url(#viClipSidebar)" opacity="0.36" fill="#2e1065">
+              <path d="M46 108 Q55 76 64 56 Q50 52 34 62 Q46 44 62 46 Q54 28 40 24 Q60 24 68 38 Q76 22 94 24 Q80 32 74 44 Q90 40 104 54 Q86 52 72 56 Q64 78 58 108 Z" />
+              <path d="M150 108 Q154 84 158 68 Q144 66 134 74 Q144 58 158 60 Q152 46 140 42 Q156 42 164 56 Q172 42 184 44 Q174 52 168 60 Q180 58 190 68 Q176 66 164 68 Q160 86 158 108 Z" />
+            </g>
+            <!-- Stacked Bold Condensed Text: grand / theft / auto -->
+            <g font-family="'Montserrat', 'Black Han Sans', sans-serif" font-weight="900" text-anchor="middle" fill="#ffffff" stroke="#0b0914" stroke-width="8.5" paint-order="stroke fill" letter-spacing="-1">
+              <text x="86" y="42" font-size="33">grand</text>
+              <text x="90" y="68" font-size="33">theft</text>
+              <text x="88" y="94" font-size="33">auto</text>
+            </g>
+            <!-- Vibrant Neon "반포" Stamp -->
+            <g transform="translate(130, 72)">
+              <rect x="0" y="0" width="76" height="34" rx="9" fill="#12121e" stroke="#f472b6" stroke-width="3" />
+              <text x="38" y="24" font-family="'Black Han Sans', 'Noto Sans KR', sans-serif" font-size="21" text-anchor="middle" fill="#ffffff" stroke="#000000" stroke-width="2" paint-order="stroke fill">반포</text>
+            </g>
+          </svg>
+          <div class="min-w-0">
+            <h1 class="font-display font-black text-sm leading-tight tracking-tight text-white">
+              BANPO <span class="text-[#e024a9]">MAP</span>
+            </h1>
+            <p class="text-[9px] font-semibold tracking-widest text-slate-400 uppercase mt-0.5 leading-snug">Interactive<br/>Errand Quest</p>
+          </div>
+        </div>
+        <button id="sidebar-close-btn" class="md:hidden w-8 h-8 rounded-lg bg-[#1a1829] border border-[#2d2842] text-slate-300 flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <!-- Pill Badges -->
+      <div class="mt-3 flex items-center gap-1.5 flex-wrap">
+        <span id="badge-marker-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1a1829] border border-[#2d2842] text-slate-200">4 Markers</span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1a1829] border border-[#2d2842] text-pink-300">Seocho-gu</span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1a1829] border border-[#2d2842] text-emerald-300">USD ($)</span>
+        <span id="sidebar-sync-badge" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+          <span id="sidebar-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sidebar-sync-text">연결 중...</span>
+        </span>
+      </div>
+
+      <!-- Wife / Husband Mode Toggle -->
+      <div class="mt-3 p-1 rounded-xl bg-[#0d0c16] border border-[#2d2842] grid grid-cols-2 gap-1">
+        <button id="mode-husband-btn" class="py-2 rounded-lg text-xs font-black transition gtadb-gradient-glow text-white">
+          😎 허즈밴드 모드
+        </button>
+        <button id="mode-wife-btn" class="py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+          👑 와이프 모드
+        </button>
+      </div>
+
+      <!-- USD Reward Summary Panel -->
+      <div class="mt-3 gtadb-panel rounded-xl p-3 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Earned / Total</p>
+          <p class="font-display font-black text-xl text-[#4ade80] tabular-nums leading-tight mt-0.5">
+            <span id="sidebar-earned">$0</span>
+            <span class="text-xs font-bold text-slate-400">/ <span id="sidebar-total">$1,200</span></span>
+          </p>
+        </div>
+        <div class="text-right">
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Remaining</p>
+          <p id="sidebar-remaining" class="font-display font-extrabold text-sm text-pink-300 tabular-nums mt-0.5">$1,200</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Built-in Vice City Rap Beat Player -->
+    <div class="px-4 py-2.5 border-b border-[#2d2842] bg-[#161424] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="sidebar-audio-btn" class="w-8 h-8 rounded-full gtadb-gradient flex items-center justify-center text-white shrink-0 shadow-md hover:scale-105 transition">
+          <span id="audio-icon" class="text-xs ml-0.5">▶</span>
+        </button>
+        <div class="min-w-0">
+          <p class="text-[11px] font-black text-white truncate">Vice City Trap Beat</p>
+          <p id="audio-status-text" class="text-[10px] text-slate-400 font-medium">92 BPM · 808 Sub Synth</p>
+        </div>
+      </div>
+      <div id="sidebar-eq" class="flex items-end gap-[2.5px] h-4 shrink-0">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+      </div>
+    </div>
+
+    <!-- Scrollable Content Area (Switches between Husband List & Wife Creator) -->
+    <div class="custom-scroll flex-1 overflow-y-auto p-3 space-y-3">
+
+      <!-- HUSBAND MODE VIEW -->
+      <div id="husband-panel" class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Mission Filter</span>
+          <span id="husband-progress-text" class="text-[11px] font-bold text-pink-300">0 / 4 완료</span>
+        </div>
+
+        <!-- Show Route Toggle -->
+        <div class="gtadb-panel rounded-xl px-3 py-2.5 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-200">경로 라인 표시</span>
+          <button id="toggle-route" class="gtadb-toggle active" aria-label="경로 표시 토글"></button>
+        </div>
+
+        <!-- Quest List -->
+        <div id="quest-list" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- WIFE MODE VIEW -->
+      <div id="wife-panel" class="hidden space-y-3">
+        <div class="gtadb-panel rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-black text-pink-300 uppercase tracking-wider">새 퀘스트 생성</h2>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">지도 클릭 가능</span>
+          </div>
+
+          <!-- Preset Banpo Spots -->
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">반포 주요 장소 빠른 선택</label>
+            <div id="preset-spots" class="flex flex-wrap gap-1.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">퀘스트 제목</label>
+            <input id="input-title" type="text" placeholder="예: 반포자이 마트 장보기" class="w-full px-3 py-2 rounded-lg bg-[#0d0c16] border border-[#2d2842] focus:border-[#e024a9] outline-none text-xs text-white" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">장소명</label>
+              <input id="input-location" type="text" placeholder="예: 자이프라자" class="w-full px-3 py-2 rounded-lg bg-[#0d0c16] border border-[#2d2842] focus:border-[#e024a9] outline-none text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">보상 ($ USD)</label>
+              <input id="input-reward" type="number" min="10" step="10" value="250" class="w-full px-3 py-2 rounded-lg bg-[#0d0c16] border border-[#2d2842] focus:border-[#e024a9] outline-none text-xs font-display font-bold text-[#4ade80]" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">미션 내용 (지령)</label>
+            <textarea id="input-desc" rows="2" placeholder="두부 1모, 대파 1단, 계란 10구 확보!" class="w-full px-3 py-2 rounded-lg bg-[#0d0c16] border border-[#2d2842] focus:border-[#e024a9] outline-none text-xs text-white resize-none"></textarea>
+          </div>
+
+          <div class="text-[10px] text-slate-400 bg-[#0d0c16] px-2.5 py-1.5 rounded-lg border border-[#2d2842] flex items-center justify-between">
+            <span>좌표: <strong id="picked-coords" class="text-pink-300 font-display">37.5078, 127.0110</strong></span>
+            <span class="text-slate-500">지도 클릭으로 변경</span>
+          </div>
+
+          <button id="btn-add-quest" class="w-full py-2.5 rounded-lg gtadb-gradient-glow text-white font-black text-xs tracking-wide hover:opacity-95 active:scale-[0.99] transition">
+            + 퀘스트 지도에 추가
+          </button>
+        </div>
+
+        <!-- Existing Quests Management -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[10px] font-bold text-slate-400 uppercase">등록된 퀘스트 관리</span>
+            <button id="btn-reset-defaults" class="text-[10px] font-bold text-slate-400 hover:text-pink-300 underline">초기화 (기본 퀘스트 복구)</button>
+          </div>
+          <div id="wife-quest-list" class="space-y-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Shareable Link Button -->
+        <div class="pt-1">
+          <button id="btn-share-link" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] font-black text-xs shadow-lg flex items-center justify-center gap-1.5 transition">
+            <span>🔗</span>
+            <span>링크 복사 (카톡 공유용)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-3 border-t border-[#2d2842] text-[10px] text-slate-500 flex items-center justify-between">
+      <span>GTAdB Banpo Edition</span>
+      <button id="btn-locate-me" class="text-pink-400 hover:text-pink-300 font-bold flex items-center gap-1">
+        <span>◎</span> 내 위치 GPS
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Map Container -->
+  <main class="relative flex-1 h-full pt-14 md:pt-0">
+    <div id="map"></div>
+
+    <!-- Wife Mode Hint Banner on Map -->
+    <div id="wife-map-hint" class="hidden absolute top-16 md:top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full gtadb-popup text-[11px] font-bold text-pink-200 border border-pink-500/40 whitespace-nowrap pointer-events-none">
+      📍 지도를 클릭해 새 심부름 위치를 찍어보세요
+    </div>
+
+    <!-- Right-Edge GTAdB Vertical Grid / Control Strip -->
+    <div class="coord-rail absolute top-14 md:top-0 right-0 bottom-0 z-20 w-10 sm:w-11 flex flex-col items-center justify-between py-3">
+      <div class="flex flex-col items-center gap-1.5">
+        <button id="zoom-in" class="w-7 h-7 rounded-md bg-[#1a1829] hover:bg-[#2d2842] border border-[#383152] text-white font-bold text-sm flex items-center justify-center" title="확대">+</button>
+        <button id="zoom-out" class="w-7 h-7 rounded-md bg-[#1a1829] hover:bg-[#2d2842] border border-[#383152] text-white font-bold text-sm flex items-center justify-center" title="축소">−</button>
+        <button id="recenter-btn" class="w-7 h-7 rounded-md bg-[#1a1829] hover:bg-[#2d2842] border border-[#383152] text-pink-300 text-xs flex items-center justify-center" title="전체 경로">◎</button>
+        <button id="rail-audio-btn" class="w-7 h-7 rounded-md bg-[#1a1829] hover:bg-[#2d2842] border border-[#383152] text-purple-300 text-xs flex items-center justify-center" title="랩 비트 토글">♫</button>
+      </div>
+
+      <!-- Decorative GTAdB Coordinate Grid Labels -->
+      <div class="hidden sm:flex flex-col items-center gap-3 text-[10px] font-display font-bold text-slate-400/70 select-none pointer-events-none">
+        <span>N11</span>
+        <span>N10</span>
+        <span>N9</span>
+        <span>N8</span>
+        <span>N7</span>
+        <span>N6</span>
+        <span>N5</span>
+        <span>S1</span>
+      </div>
+
+      <div class="text-[8px] font-display font-bold text-slate-400 text-center leading-tight px-0.5">
+        <span id="coord-readout">37.50<br/>127.01</span>
+      </div>
+    </div>
+
+    <!-- Floating Dark Slate Popup Card (Matches GTAdB Screenshot Popup) -->
+    <section id="detail-card" class="gtadb-popup fixed md:absolute z-30 left-3 right-12 md:left-4 md:right-auto bottom-3 md:bottom-5 md:w-[340px] rounded-2xl overflow-hidden transition-all duration-300">
+      <div class="p-4 pb-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="card-cat-badge" class="text-[9px] font-black px-2 py-0.5 rounded-full gtadb-gradient text-white uppercase tracking-wider">QUEST #1</span>
+              <span id="card-diff-badge" class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-amber-300">보통</span>
+            </div>
+            <h2 id="card-title" class="text-base sm:text-lg font-black text-white mt-1.5 leading-tight truncate">반포자이 마트</h2>
+            <p id="card-coord-text" class="text-[10px] font-display font-semibold text-slate-400 mt-0.5">X: 37.5078 | Y: 127.0110 · 자이프라자</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-[9px] font-bold text-slate-400 uppercase block">Reward</span>
+            <span id="card-reward" class="font-display font-black text-xl text-[#4ade80] tabular-nums">$150</span>
+          </div>
+        </div>
+
+        <p id="card-desc" class="mt-2.5 text-xs text-slate-200 leading-relaxed bg-[#12121e] border border-[#2d2842] rounded-xl p-2.5">
+          두부 1모, 대파 1단, 계란 10구를 확보하십시오.
+        </p>
+      </div>
+
+      <!-- Actions -->
+      <div class="px-4 pb-4 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-naver" class="py-2 rounded-lg bg-[#232036] hover:bg-[#2d2842] border border-[#383152] text-[11px] font-bold text-white transition">
+            🧭 네이버 길찾기
+          </button>
+          <button id="btn-kakao" class="py-2 rounded-lg bg-[#232036] hover:bg-[#2d2842] border border-[#383152] text-[11px] font-bold text-white transition">
+            🚕 카카오맵
+          </button>
+        </div>
+        <button id="btn-complete" class="w-full py-2.5 rounded-xl gtadb-gradient-glow text-white font-display font-black text-xs tracking-wider uppercase active:scale-[0.99] transition">
+          MISSION COMPLETE (+$150)
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification (Including MISSION PASSED! +$XXX) -->
+  <div id="toast" class="fixed top-16 md:top-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300">
+    <div class="gtadb-popup rounded-2xl px-5 py-2.5 border border-pink-500/50 shadow-2xl flex items-center gap-2 whitespace-nowrap">
+      <span id="toast-msg" class="text-xs font-black text-white">알림</span>
+    </div>
+  </div>
+
+  <!-- Victory Overlay (MISSION PASSED!) -->
+  <div id="victory-overlay" class="fixed inset-0 z-[70] hidden items-center justify-center p-5 bg-[#0c0b14]/85 backdrop-blur-md">
+    <div class="gtadb-popup rounded-2xl max-w-sm w-full p-6 text-center border border-pink-500/40">
+      <p class="text-[11px] font-display font-extrabold tracking-[0.26em] text-[#e024a9] uppercase">
+        ALL QUESTS CLEARED
+      </p>
+      <h2 class="mt-2 text-4xl font-display italic font-black text-[#fef08a] drop-shadow-lg">
+        MISSION<br />PASSED!
+      </h2>
+      <div class="mt-4 bg-[#12121e] rounded-xl p-4 border border-[#2d2842] space-y-2 text-xs">
+        <div class="flex justify-between items-center">
+          <span class="text-slate-400">총 획득 보상</span>
+          <span id="victory-cash" class="font-display font-black text-2xl text-[#4ade80]">$1,200</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-400">완료 퀘스트</span>
+          <span id="victory-count" class="font-bold text-white">4 / 4</span>
+        </div>
+      </div>
+      <div class="mt-5 space-y-2">
+        <button id="btn-copy-report" class="w-full py-3 rounded-xl gtadb-gradient-glow text-white font-black text-xs transition">
+          📋 카톡 완료 보고 메시지 복사
+        </button>
+        <button id="btn-reset-progress" class="w-full py-2.5 rounded-xl bg-[#232036] hover:bg-[#2d2842] text-slate-200 font-bold text-xs transition">
+          ↻ 다시 수행하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Firestore Real-Time Sync Module -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'gta6-banpo-quest';
+    const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let stateDocRef = null;
+    let unsubscribe = null;
+
+    function updateSyncUI(status, label, mobileLabel) {
+      const sDot = document.getElementById('sidebar-sync-dot');
+      const sText = document.getElementById('sidebar-sync-text');
+      const mDot = document.getElementById('mobile-sync-dot');
+      const mText = document.getElementById('mobile-sync-text');
+      const sBadge = document.getElementById('sidebar-sync-badge');
+      const mBadge = document.getElementById('mobile-sync-badge');
+
+      const colorMap = {
+        synced: {
+          dot: 'bg-emerald-400',
+          badge: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+        },
+        connecting: {
+          dot: 'bg-amber-400 animate-pulse',
+          badge: 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+        },
+        offline: {
+          dot: 'bg-rose-400',
+          badge: 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+        }
+      };
+
+      const style = colorMap[status] || colorMap.connecting;
+      if (sDot) sDot.className = `w-1.5 h-1.5 rounded-full ${style.dot}`;
+      if (sText) sText.textContent = label;
+      if (mDot) mDot.className = `w-1.5 h-1.5 rounded-full ${style.dot}`;
+      if (mText) mText.textContent = mobileLabel;
+      if (sBadge) sBadge.className = `inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${style.badge}`;
+      if (mBadge) mBadge.className = `inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap ${style.badge}`;
+    }
+
+    async function pushCloudState(questsList, completedIdsArray) {
+      if (!currentUser || !stateDocRef) return;
+      try {
+        await setDoc(stateDocRef, {
+          quests: questsList,
+          completedIds: completedIdsArray,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Firestore write failed:', err);
+        updateSyncUI('offline', '동기화 오류', 'ERR');
+      }
+    }
+
+    window.__banpoSync = {
+      saveState: pushCloudState
+    };
+
+    async function initFirebaseSync() {
+      if (!rawConfig) {
+        updateSyncUI('offline', '로컬 모드', 'LOCAL');
+        return;
+      }
+
+      try {
+        updateSyncUI('connecting', '실시간 연결 중...', 'SYNC');
+        const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Rule 3: Auth before any Firestore query
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          updateSyncUI('offline', '인증 실패', 'OFF');
+          return;
+        }
+
+        // Rule 1: Strict public data path for real-time Wife <-> Husband sync
+        stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'banpo_quest_state', 'shared_room');
+
+        unsubscribe = onSnapshot(
+          stateDocRef,
+          (snapshot) => {
+            updateSyncUI('synced', '실시간 동기화 중', 'SYNCED');
+            if (snapshot.exists()) {
+              const data = snapshot.data();
+              if (typeof window.__applyRemoteQuestState === 'function') {
+                window.__applyRemoteQuestState(data);
+              }
+            } else {
+              // Seed initial default state if document doesn't exist yet
+              if (typeof window.__getCurrentQuestState === 'function') {
+                const init = window.__getCurrentQuestState();
+                pushCloudState(init.quests, init.completedIds);
+              }
+            }
+          },
+          (error) => {
+            console.warn('Firestore snapshot error:', error);
+            updateSyncUI('offline', '연결 끊김', 'OFF');
+          }
+        );
+      } catch (err) {
+        console.warn('Firebase init error:', err);
+        updateSyncUI('offline', '로컬 모드', 'LOCAL');
+      }
+    }
+
+    initFirebaseSync();
+  </script>
+
+  <script>
+    // =========================================================================
+    // 1. Default Banpo-dong Quests & Presets (All rewards in USD $)
+    // =========================================================================
+    const PRESET_SPOTS = [
+      { name: '반포자이 마트', sub: '자이프라자', coords: [37.5078, 127.0110] },
+      { name: '고속버스터미널', sub: '고투몰/터미널', coords: [37.5049, 127.0049] },
+      { name: '신세계백화점 강남점', sub: '지하 1층 식품관', coords: [37.5043, 127.0040] },
+      { name: '신논현역', sub: '역세권/편의점', coords: [37.5045, 127.0249] },
+      { name: '반포한강공원', sub: '세빛섬 인근', coords: [37.5105, 126.9960] },
+      { name: '서래마을', sub: '카페거리', coords: [37.4981, 126.9981] }
+    ];
+
+    const DEFAULT_QUESTS = [
+      {
+        id: 1,
+        title: '반포자이 마트',
+        location: '자이프라자',
+        coords: [37.5078, 127.0110],
+        desc: '두부 1모, 대파 1단, 계란 10구를 확보하십시오.',
+        reward: 150,
+        difficulty: '낮음'
+      },
+      {
+        id: 2,
+        title: '고속버스터미널',
+        location: '고투몰/터미널',
+        coords: [37.5049, 127.0049],
+        desc: '세탁소 또는 지하상가 주문 물품을 픽업하십시오.',
+        reward: 300,
+        difficulty: '보통'
+      },
+      {
+        id: 3,
+        title: '신세계백화점 강남점',
+        location: '지하 1층 식품관',
+        coords: [37.5043, 127.0040],
+        desc: '인파를 뚫고 지하 1층 식품관 디저트를 구매하십시오.',
+        reward: 500,
+        difficulty: '높음'
+      },
+      {
+        id: 4,
+        title: '신논현역',
+        location: '약국 / 편의점',
+        coords: [37.5045, 127.0249],
+        desc: '필수품을 확보한 뒤 반포자이로 복귀하십시오.',
+        reward: 250,
+        difficulty: '보통'
+      }
+    ];
+
+    const STORAGE_KEY = 'gtadb_banpo_quests_v1';
+
+    // =========================================================================
+    // 2. State Management (Supports URL ?quests=... sharing + localStorage)
+    // =========================================================================
+    function loadInitialQuests() {
+      // 1) Check URL parameter first (shared from Wife Mode)
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const encoded = params.get('quests');
+        if (encoded) {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+          if (Array.isArray(decoded) && decoded.length > 0) {
+            return decoded;
+          }
+        }
+      } catch (e) {
+        console.warn('URL quest parse failed:', e);
+      }
+
+      // 2) Fallback to localStorage
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('localStorage load failed:', e);
+      }
+
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTS));
+    }
+
+    let quests = loadInitialQuests();
+    let mode = 'husband'; // 'husband' | 'wife'
+    let activeIdx = 0;
+    let selectedIdx = 0;
+    let completedIds = new Set();
+    let showRoute = true;
+    let pickedCoords = [37.5078, 127.0110];
+
+    let map = null;
+    let markers = [];
+    let routeLine = null;
+    let pickedMarker = null;
+    let userMarker = null;
+
+    function saveQuests() {
+      // Sync live state to Firestore instead of localStorage
+      if (window.__banpoSync && typeof window.__banpoSync.saveState === 'function') {
+        window.__banpoSync.saveState(quests, Array.from(completedIds));
+      }
+    }
+
+    // Exposed hooks for Firebase real-time module
+    window.__getCurrentQuestState = () => ({
+      quests,
+      completedIds: Array.from(completedIds)
+    });
+
+    window.__applyRemoteQuestState = (data) => {
+      if (!data || !Array.isArray(data.quests) || data.quests.length === 0) return;
+      quests = data.quests;
+      completedIds = new Set(Array.isArray(data.completedIds) ? data.completedIds : []);
+
+      // Keep activeIdx aligned with first uncompleted quest
+      const firstPending = quests.findIndex(q => !completedIds.has(q.id));
+      activeIdx = firstPending === -1 ? quests.length - 1 : firstPending;
+      if (selectedIdx >= quests.length) selectedIdx = Math.max(0, quests.length - 1);
+
+      renderAll();
+    };
+
+    function formatUSD(amount) {
+      return `$${Number(amount || 0).toLocaleString('en-US')}`;
+    }
+
+    function calcTotals() {
+      const total = quests.reduce((sum, q) => sum + Number(q.reward || 0), 0);
+      const earned = quests
+        .filter(q => completedIds.has(q.id))
+        .reduce((sum, q) => sum + Number(q.reward || 0), 0);
+      return { total, earned, remaining: Math.max(0, total - earned) };
+    }
+
+    // =========================================================================
+    // 3. Built-in GTA 6 / Vice City 92 BPM Trap Rap Beat (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    let isPlaying = false;
+    let beatTimer = null;
+    let step = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playKick(time) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, time);
+      osc.frequency.exponentialRampToValueAtTime(38, time + 0.12);
+      gain.gain.setValueAtTime(0.85, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.32);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(time);
+      osc.stop(time + 0.34);
+    }
+
+    function playSnare(time) {
+      const bufferSize = audioCtx.sampleRate * 0.14;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.04));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1800, time);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.45, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(time);
+    }
+
+    function playHiHat(time, volume = 0.12) {
+      const bufferSize = audioCtx.sampleRate * 0.04;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.01));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(7500, time);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(volume, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(time);
+    }
+
+    function playSynthStab(time, freq) {
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sawtooth';
+      osc2.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, time);
+      osc2.frequency.setValueAtTime(freq * 1.498, time); // minor/fifth vibe
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1600, time);
+      filter.frequency.exponentialRampToValueAtTime(320, time + 0.25);
+
+      gain.gain.setValueAtTime(0.09, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+
+      osc.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(time);
+      osc2.start(time);
+      osc.stop(time + 0.3);
+      osc2.stop(time + 0.3);
+    }
+
+    function toggleBeat() {
+      if (isPlaying) {
+        isPlaying = false;
+        clearInterval(beatTimer);
+        updateAudioUI();
+        return;
+      }
+
+      initAudio();
+      isPlaying = true;
+      step = 0;
+
+      // 92 BPM -> 16th note interval ~ 163ms
+      const sixteenthMs = (60 / 92 / 4) * 1000;
+      const synthNotes = [110, 130.81, 98, 123.47]; // A minor Vice City moody progression
+
+      beatTimer = setInterval(() => {
+        if (!isPlaying || !audioCtx) return;
+        const t = audioCtx.currentTime;
+        const s = step % 16;
+
+        // Punchy 808 Kick pattern
+        if (s === 0 || s === 6 || s === 10 || s === 14) playKick(t);
+        // Snare on 2 & 4 (steps 4 & 12)
+        if (s === 4 || s === 12) playSnare(t);
+        // Crisp Hi-Hat + trap roll near end of bar
+        if (s % 2 === 0) playHiHat(t, 0.11);
+        if (s === 13 || s === 15) playHiHat(t, 0.08);
+        // Vice City Synth Stabs
+        if (s === 0) playSynthStab(t, synthNotes[Math.floor(step / 16) % synthNotes.length]);
+        if (s === 9) playSynthStab(t, synthNotes[Math.floor(step / 16) % synthNotes.length] * 1.189);
+
+        step++;
+      }, sixteenthMs);
+
+      updateAudioUI();
+    }
+
+    function updateAudioUI() {
+      const icon = document.getElementById('audio-icon');
+      const status = document.getElementById('audio-status-text');
+      const eq1 = document.getElementById('sidebar-eq');
+      const eq2 = document.getElementById('mobile-eq');
+
+      if (isPlaying) {
+        icon.textContent = '❚❚';
+        status.textContent = 'PLAYING · 92 BPM';
+        eq1.classList.add('eq-playing');
+        eq2.classList.add('eq-playing');
+      } else {
+        icon.textContent = '▶';
+        status.textContent = '92 BPM · 808 Sub Synth';
+        eq1.classList.remove('eq-playing');
+        eq2.classList.remove('eq-playing');
+      }
+    }
+
+    // =========================================================================
+    // 4. UI Helpers
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function copyText(text, successMsg) {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('복사에 실패했습니다.');
+      }
+      document.body.removeChild(el);
+    }
+
+    function setDrawerOpen(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 5. Map Initialization & Rendering
+    // =========================================================================
+    function initMap() {
+      map = L.map('map', {
+        center: [37.5060, 127.0110],
+        zoom: 15,
+        zoomControl: false,
+        attributionControl: true
+      });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 20
+      }).addTo(map);
+
+      map.on('move', () => {
+        const c = map.getCenter();
+        document.getElementById('coord-readout').innerHTML = `${c.lat.toFixed(2)}<br/>${c.lng.toFixed(2)}`;
+      });
+
+      map.on('click', (e) => {
+        if (mode !== 'wife') return;
+        pickedCoords = [Number(e.latlng.lat.toFixed(4)), Number(e.latlng.lng.toFixed(4))];
+        document.getElementById('picked-coords').textContent = `${pickedCoords[0]}, ${pickedCoords[1]}`;
+        updatePickedMarker();
+        showToast('새 퀘스트 위치가 선택되었습니다.');
+      });
+
+      renderMap();
+    }
+
+    function updatePickedMarker() {
+      if (pickedMarker) map.removeLayer(pickedMarker);
+      if (mode !== 'wife') return;
+
+      pickedMarker = L.marker(pickedCoords, {
+        icon: L.divIcon({
+          html: `<div class="gtadb-marker-wrap"><div class="gtadb-marker-pulse"></div><div class="gtadb-marker-circle" style="background:#e024a9;">+</div></div>`,
+          className: '',
+          iconSize: [40, 40],
+          iconAnchor: [20, 20]
+        }),
+        zIndexOffset: 800
+      }).addTo(map);
+    }
+
+    function renderMap() {
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+      if (routeLine) {
+        map.removeLayer(routeLine);
+        routeLine = null;
+      }
+
+      if (showRoute && quests.length > 1) {
+        const latlngs = quests.map(q => q.coords);
+        routeLine = L.polyline(latlngs, {
+          color: '#c026d3',
+          weight: 4.5,
+          opacity: 0.85,
+          dashArray: '10, 8',
+          lineCap: 'round'
+        }).addTo(map);
+      }
+
+      quests.forEach((q, idx) => {
+        const isDone = completedIds.has(q.id);
+        const isSelected = idx === selectedIdx;
+        const isLocked = mode === 'husband' && idx > activeIdx && !isDone;
+        const stateCls = isDone
+          ? 'gtadb-marker-done'
+          : isLocked
+            ? 'gtadb-marker-locked'
+            : isSelected
+              ? 'gtadb-marker-selected'
+              : '';
+
+        const html = `
+          <div class="gtadb-marker-wrap ${stateCls}">
+            ${isSelected && !isDone ? '<div class="gtadb-marker-pulse"></div>' : ''}
+            <div class="gtadb-marker-circle">${isDone ? '✓' : idx + 1}</div>
+          </div>
+        `;
+
+        const m = L.marker(q.coords, {
+          icon: L.divIcon({
+            html,
+            className: '',
+            iconSize: [40, 40],
+            iconAnchor: [20, 20]
+          }),
+          zIndexOffset: isSelected ? 600 : 100
+        }).addTo(map);
+
+        m.on('click', () => {
+          selectedIdx = idx;
+          renderAll();
+          map.flyTo(q.coords, 16, { duration: 0.65 });
+        });
+        markers.push(m);
+      });
+
+      updatePickedMarker();
+    }
+
+    // =========================================================================
+    // 6. Render All UI Panels
+    // =========================================================================
+    function renderAll() {
+      if (selectedIdx >= quests.length) selectedIdx = Math.max(0, quests.length - 1);
+      const { total, earned, remaining } = calcTotals();
+
+      // Totals & Badges
+      document.getElementById('sidebar-earned').textContent = formatUSD(earned);
+      document.getElementById('sidebar-total').textContent = formatUSD(total);
+      document.getElementById('sidebar-remaining').textContent = formatUSD(remaining);
+      document.getElementById('mobile-cash-pill').textContent = `${formatUSD(earned)} Earned`;
+      document.getElementById('badge-marker-count').textContent = `${quests.length} Markers`;
+      document.getElementById('husband-progress-text').textContent = `${completedIds.size} / ${quests.length} 완료`;
+
+      // Mode Toggle Styling
+      const hBtn = document.getElementById('mode-husband-btn');
+      const wBtn = document.getElementById('mode-wife-btn');
+      const hPanel = document.getElementById('husband-panel');
+      const wPanel = document.getElementById('wife-panel');
+      const hint = document.getElementById('wife-map-hint');
+      const mBadge = document.getElementById('mobile-mode-badge');
+
+      if (mode === 'husband') {
+        hBtn.className = 'py-2 rounded-lg text-xs font-black transition gtadb-gradient-glow text-white';
+        wBtn.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+        hPanel.classList.remove('hidden');
+        wPanel.classList.add('hidden');
+        hint.classList.add('hidden');
+        mBadge.textContent = 'HUSBAND';
+      } else {
+        wBtn.className = 'py-2 rounded-lg text-xs font-black transition gtadb-gradient-glow text-white';
+        hBtn.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+        wPanel.classList.remove('hidden');
+        hPanel.classList.add('hidden');
+        hint.classList.remove('hidden');
+        mBadge.textContent = 'WIFE';
+      }
+
+      // Husband Quest List
+      const listEl = document.getElementById('quest-list');
+      listEl.innerHTML = '';
+      quests.forEach((q, idx) => {
+        const isDone = completedIds.has(q.id);
+        const isSelected = idx === selectedIdx;
+        const isLocked = idx > activeIdx && !isDone;
+
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `w-full text-left p-2.5 rounded-xl border transition flex items-center gap-2.5 ${
+          isSelected
+            ? 'bg-[#232036] border-[#e024a9] shadow-[0_0_12px_rgba(224,36,169,0.22)]'
+            : 'bg-[#1a1829] border-[#2d2842] hover:border-[#4b4270]'
+        } ${isDone ? 'opacity-65' : ''}`;
+
+        item.innerHTML = `
+          <span class="w-7 h-7 rounded-full shrink-0 flex items-center justify-center font-display font-black text-xs border-2 border-white ${
+            isDone ? 'bg-emerald-500' : isLocked ? 'bg-slate-600' : 'bg-[#ef4444]'
+          } text-white">
+            ${isDone ? '✓' : idx + 1}
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-white truncate ${isDone ? 'line-through' : ''}">${q.title}</div>
+            <div class="text-[10px] text-slate-400 truncate">${q.location}</div>
+          </div>
+          <span class="font-display font-extrabold text-xs text-[#4ade80] shrink-0">${formatUSD(q.reward)}</span>
+        `;
+
+        item.addEventListener('click', () => {
+          selectedIdx = idx;
+          renderAll();
+          map.flyTo(q.coords, 16, { duration: 0.65 });
+          if (window.innerWidth < 768) setDrawerOpen(false);
+        });
+        listEl.appendChild(item);
+      });
+
+      // Wife Quest Management List
+      const wListEl = document.getElementById('wife-quest-list');
+      wListEl.innerHTML = '';
+      quests.forEach((q, idx) => {
+        const row = document.createElement('div');
+        row.className = 'gtadb-panel rounded-lg px-2.5 py-2 flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white truncate">#${idx + 1} ${q.title}</p>
+            <p class="text-[10px] text-[#4ade80] font-display font-bold">${formatUSD(q.reward)} · ${q.location}</p>
+          </div>
+          <button data-del="${q.id}" class="w-6 h-6 rounded bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 text-xs font-bold shrink-0">✕</button>
+        `;
+        row.querySelector('[data-del]').addEventListener('click', () => {
+          if (quests.length <= 1) {
+            showToast('최소 1개의 퀘스트는 남아 있어야 합니다.');
+            return;
+          }
+          quests = quests.filter(item => item.id !== q.id);
+          completedIds.delete(q.id);
+          saveQuests();
+          renderAll();
+          showToast('퀘스트가 삭제되고 실시간 반영되었습니다.');
+        });
+        wListEl.appendChild(row);
+      });
+
+      // Detail Popup Card
+      const card = document.getElementById('detail-card');
+      if (quests.length === 0) {
+        card.classList.add('hidden');
+      } else {
+        card.classList.remove('hidden');
+        const q = quests[selectedIdx];
+        const isDone = completedIds.has(q.id);
+        const isLocked = mode === 'husband' && selectedIdx > activeIdx && !isDone;
+
+        document.getElementById('card-cat-badge').textContent = `QUEST #${selectedIdx + 1}`;
+        document.getElementById('card-diff-badge').textContent = q.difficulty || '보통';
+        document.getElementById('card-title').textContent = q.title;
+        document.getElementById('card-coord-text').textContent = `X: ${q.coords[0].toFixed(4)} | Y: ${q.coords[1].toFixed(4)} · ${q.location}`;
+        document.getElementById('card-reward').textContent = formatUSD(q.reward);
+        document.getElementById('card-desc').textContent = q.desc;
+
+        const cBtn = document.getElementById('btn-complete');
+        if (isDone) {
+          cBtn.disabled = true;
+          cBtn.textContent = `COMPLETED (${formatUSD(q.reward)} EARNED)`;
+          cBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-display font-bold text-xs cursor-not-allowed';
+        } else if (isLocked) {
+          cBtn.disabled = true;
+          cBtn.textContent = 'LOCKED · 이전 퀘스트 완료 필요';
+          cBtn.className = 'w-full py-2.5 rounded-xl bg-[#232036] text-slate-400 font-bold text-xs cursor-not-allowed';
+        } else {
+          cBtn.disabled = false;
+          cBtn.textContent = `MISSION COMPLETE (+${formatUSD(q.reward)})`;
+          cBtn.className = 'w-full py-2.5 rounded-xl gtadb-gradient-glow text-white font-display font-black text-xs tracking-wider uppercase active:scale-[0.99] transition';
+        }
+      }
+
+      renderMap();
+    }
+
+    // =========================================================================
+    // 7. Wire Events
+    // =========================================================================
+    function renderPresets() {
+      const wrap = document.getElementById('preset-spots');
+      wrap.innerHTML = '';
+      PRESET_SPOTS.forEach(spot => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'text-[10px] font-bold px-2 py-1 rounded-md bg-[#232036] hover:bg-[#e024a9] text-slate-200 border border-[#383152] transition';
+        b.textContent = spot.name;
+        b.addEventListener('click', () => {
+          document.getElementById('input-title').value = spot.name;
+          document.getElementById('input-location').value = spot.sub;
+          pickedCoords = [...spot.coords];
+          document.getElementById('picked-coords').textContent = `${pickedCoords[0]}, ${pickedCoords[1]}`;
+          updatePickedMarker();
+          map.flyTo(pickedCoords, 16, { duration: 0.6 });
+        });
+        wrap.appendChild(b);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      renderPresets();
+      renderAll();
+
+      // Mode Toggles
+      document.getElementById('mode-husband-btn').addEventListener('click', () => {
+        mode = 'husband';
+        renderAll();
+      });
+      document.getElementById('mode-wife-btn').addEventListener('click', () => {
+        mode = 'wife';
+        renderAll();
+        showToast('와이프 모드 활성화! 지도를 클릭해 퀘스트를 추가하세요.');
+      });
+
+      // Mobile Drawer
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => setDrawerOpen(true));
+      document.getElementById('sidebar-close-btn').addEventListener('click', () => setDrawerOpen(false));
+      document.getElementById('sidebar-backdrop').addEventListener('click', () => setDrawerOpen(false));
+
+      // Audio Toggles
+      document.getElementById('sidebar-audio-btn').addEventListener('click', toggleBeat);
+      document.getElementById('mobile-audio-btn').addEventListener('click', toggleBeat);
+      document.getElementById('rail-audio-btn').addEventListener('click', toggleBeat);
+
+      // Route Toggle
+      document.getElementById('toggle-route').addEventListener('click', (e) => {
+        showRoute = !showRoute;
+        e.currentTarget.classList.toggle('active', showRoute);
+        renderMap();
+      });
+
+      // Map Controls
+      document.getElementById('zoom-in').addEventListener('click', () => map.zoomIn());
+      document.getElementById('zoom-out').addEventListener('click', () => map.zoomOut());
+      document.getElementById('recenter-btn').addEventListener('click', () => {
+        if (quests.length > 0) {
+          map.fitBounds(L.latLngBounds(quests.map(q => q.coords)), { padding: [60, 60], maxZoom: 15 });
+        }
+      });
+
+      // Locate User GPS
+      document.getElementById('btn-locate-me').addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          showToast('GPS를 지원하지 않는 환경입니다.');
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const c = [pos.coords.latitude, pos.coords.longitude];
+            if (userMarker) userMarker.setLatLng(c);
+            else {
+              userMarker = L.marker(c, {
+                icon: L.divIcon({ html: '<div class="user-gps-dot"></div>', className: '', iconSize: [14, 14], iconAnchor: [7, 7] }),
+                zIndexOffset: 900
+              }).addTo(map);
+            }
+            map.flyTo(c, 16, { duration: 0.7 });
+            showToast('현재 위치가 표시되었습니다.');
+          },
+          () => showToast('위치 권한이 필요합니다.')
+        );
+      });
+
+      // Navigation Links
+      document.getElementById('btn-naver').addEventListener('click', () => {
+        const q = quests[selectedIdx];
+        if (q) window.open(`https://map.naver.com/v5/search/${encodeURIComponent(q.title)}`, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('btn-kakao').addEventListener('click', () => {
+        const q = quests[selectedIdx];
+        if (q) window.open(`https://map.kakao.com/link/to/${encodeURIComponent(q.title)},${q.coords[0]},${q.coords[1]}`, '_blank', 'noopener,noreferrer');
+      });
+
+      // Complete Quest
+      document.getElementById('btn-complete').addEventListener('click', () => {
+        const q = quests[selectedIdx];
+        if (!q || completedIds.has(q.id)) return;
+        completedIds.add(q.id);
+        saveQuests();
+        showToast(`MISSION PASSED! +${formatUSD(q.reward)}`);
+
+        if (activeIdx < quests.length - 1) {
+          activeIdx++;
+          selectedIdx = activeIdx;
+          renderAll();
+          map.flyTo(quests[selectedIdx].coords, 16, { duration: 0.7 });
+        } else {
+          renderAll();
+          const { total } = calcTotals();
+          document.getElementById('victory-cash').textContent = formatUSD(total);
+          document.getElementById('victory-count').textContent = `${quests.length} / ${quests.length}`;
+          const ov = document.getElementById('victory-overlay');
+          ov.classList.remove('hidden');
+          ov.classList.add('flex');
+        }
+      });
+
+      // Wife Mode: Add Quest
+      document.getElementById('btn-add-quest').addEventListener('click', () => {
+        const title = document.getElementById('input-title').value.trim();
+        const location = document.getElementById('input-location').value.trim() || '반포동';
+        const desc = document.getElementById('input-desc').value.trim() || '심부름 완료 후 복귀하십시오.';
+        const reward = Math.max(10, Number(document.getElementById('input-reward').value) || 100);
+
+        if (!title) {
+          showToast('퀘스트 제목을 입력해 주세요!');
+          return;
+        }
+
+        const newQuest = {
+          id: Date.now(),
+          title,
+          location,
+          coords: [...pickedCoords],
+          desc,
+          reward,
+          difficulty: reward >= 400 ? '높음' : reward >= 200 ? '보통' : '낮음'
+        };
+
+        quests.push(newQuest);
+        saveQuests();
+        selectedIdx = quests.length - 1;
+        document.getElementById('input-title').value = '';
+        document.getElementById('input-desc').value = '';
+        renderAll();
+        showToast(`"${title}" 퀘스트가 추가되었습니다!`);
+      });
+
+      // Reset Defaults
+      document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+        quests = JSON.parse(JSON.stringify(DEFAULT_QUESTS));
+        completedIds.clear();
+        activeIdx = 0;
+        selectedIdx = 0;
+        saveQuests();
+        renderAll();
+        showToast('기본 반포동 퀘스트로 초기화 및 동기화되었습니다.');
+      });
+
+      // Shareable App URL Copy (Clean link for KakaoTalk sharing)
+      document.getElementById('btn-share-link').addEventListener('click', () => {
+        const url = `${window.location.origin}${window.location.pathname}`;
+        copyText(url, '앱 링크가 복사되었습니다! 카톡으로 남편에게 보내세요.');
+      });
+
+      // Victory Overlay Buttons
+      document.getElementById('btn-copy-report').addEventListener('click', () => {
+        const { total } = calcTotals();
+        const names = quests.map(q => q.title).join(' → ');
+        copyText(`[GTA VI 반포동 심부름] MISSION PASSED!\n• 완료 코스: ${names}\n• 총 획득 보상: ${formatUSD(total)}`, '카톡 보고 메시지가 복사되었습니다!');
+      });
+
+      document.getElementById('btn-reset-progress').addEventListener('click', () => {
+        completedIds.clear();
+        activeIdx = 0;
+        selectedIdx = 0;
+        saveQuests();
+        const ov = document.getElementById('victory-overlay');
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+        renderAll();
+        if (quests.length > 0) map.flyTo(quests[0].coords, 16, { duration: 0.7 });
+      });
+    });
+  </script>
+</body>
+</html>
