@@ -232,10 +232,37 @@
       border-left: 1px solid #2d2842;
       backdrop-filter: blur(8px);
     }
+    @keyframes wanted-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.85)); }
+  50% { transform: scale(1.18); filter: drop-shadow(0 0 14px rgba(245, 158, 11, 1)); }
+}
+.wanted-star-active {
+  color: #fbbf24;
+  animation: wanted-pulse 1.1s ease-in-out infinite;
+}
+.wanted-star-empty {
+  color: rgba(255, 255, 255, 0.22);
+}
   </style>
 </head>
 <body class="relative flex h-full w-full overflow-hidden">
-
+<div id="wanted-hud" class="fixed top-4 right-4 z-50 flex flex-col items-end gap-1 pointer-events-auto">
+  <div class="flex items-center gap-1.5 rounded-xl bg-black/80 px-3 py-2 border border-amber-400/40 backdrop-blur">
+    <div id="wanted-stars" class="flex items-center gap-0.5 text-lg leading-none"></div>
+    <span id="wanted-timer" class="ml-1 font-mono text-xs text-amber-300 hidden"></span>
+  </div>
+  <div class="flex items-center gap-1">
+    <button id="btn-wanted-wrong" type="button" class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] font-bold text-rose-200 border border-rose-400/30">
+      +1 ★ 오답구매
+    </button>
+    <button id="btn-wanted-wife" type="button" class="rounded-lg bg-fuchsia-500/20 px-2 py-1 text-[11px] font-bold text-fuchsia-200 border border-fuchsia-400/30">
+      +1 ★ 와이프추가
+    </button>
+    <button id="btn-wanted-clear" type="button" class="rounded-lg bg-white/10 px-2 py-1 text-[11px] text-white/70">
+      해제
+    </button>
+  </div>
+</div>
   <!-- Mobile Top Header Bar -->
   <header class="md:hidden fixed top-0 left-0 right-0 z-40 h-14 px-3 bg-[#12121e]/95 border-b border-[#2d2842] backdrop-blur-md flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 min-w-0">
@@ -690,6 +717,82 @@ async function pushCloudState(questsList, completedIdsArray) {
 window.__banpoSync = {
   saveState: pushCloudState
 };   
+    const MAX_WANTED = 5;
+const WANTED_DURATION_MS = 3 * 60 * 1000; // 별 오를 때마다 3분 연장
+
+let wantedState = {
+  level: 0,
+  expiresAt: 0,
+  reason: ''
+};
+
+function renderWantedHUD() {
+  const starsEl = document.getElementById('wanted-stars');
+  const timerEl = document.getElementById('wanted-timer');
+  if (!starsEl || !timerEl) return;
+
+  const now = Date.now();
+  const remainingMs = Math.max(0, (wantedState.expiresAt || 0) - now);
+
+  // 타이머 만료 시 별 자동 해제
+  if (wantedState.level > 0 && remainingMs <= 0) {
+    wantedState = { level: 0, expiresAt: 0, reason: '' };
+  }
+
+  let html = '';
+  for (let i = 1; i <= MAX_WANTED; i++) {
+    const active = i <= wantedState.level;
+    html += `<span class="${active ? 'wanted-star-active' : 'wanted-star-empty'}">★</span>`;
+  }
+  starsEl.innerHTML = html;
+
+  if (wantedState.level > 0) {
+    const sec = Math.ceil(remainingMs / 1000);
+    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+    const ss = String(sec % 60).padStart(2, '0');
+    timerEl.textContent = `${mm}:${ss}`;
+    timerEl.classList.remove('hidden');
+  } else {
+    timerEl.textContent = '';
+    timerEl.classList.add('hidden');
+  }
+}
+
+async function bumpWantedLevel(reasonLabel) {
+  const nextLevel = Math.min(MAX_WANTED, (wantedState.level || 0) + 1);
+  wantedState = {
+    level: nextLevel,
+    expiresAt: Date.now() + WANTED_DURATION_MS,
+    reason: reasonLabel
+  };
+  renderWantedHUD();
+
+  if (currentUser && stateDocRef) {
+    try {
+      await setDoc(stateDocRef, {
+        wanted: wantedState,
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch (err) {
+      console.warn('Wanted sync failed:', err);
+    }
+  }
+}
+
+async function clearWantedLevel() {
+  wantedState = { level: 0, expiresAt: 0, reason: '' };
+  renderWantedHUD();
+  if (currentUser && stateDocRef) {
+    await setDoc(stateDocRef, { wanted: wantedState, updatedAt: Date.now() }, { merge: true });
+  }
+}
+
+document.getElementById('btn-wanted-wrong')?.addEventListener('click', () => bumpWantedLevel('wrong_item'));
+document.getElementById('btn-wanted-wife')?.addEventListener('click', () => bumpWantedLevel('wife_add'));
+document.getElementById('btn-wanted-clear')?.addEventListener('click', clearWantedLevel);
+
+setInterval(renderWantedHUD, 1000);
+renderWantedHUD();
     async function initFirebaseSync() {
       if (!rawConfig) {
         updateSyncUI('offline', '로컬 모드', 'LOCAL');
@@ -724,10 +827,18 @@ window.__banpoSync = {
             updateSyncUI('synced', '실시간 동기화 중', 'SYNCED');
             if (snapshot.exists()) {
               const data = snapshot.data();
-              if (typeof window.__applyRemoteQuestState === 'function') {
-                window.__applyRemoteQuestState(data);
-              }
-            } else {
+          if (data?.wanted) {
+            wantedState = {
+              level: Number(data.wanted.level) || 0,
+              expiresAt: Number(data.wanted.expiresAt) || 0,
+              reason: data.wanted.reason || ''
+            };
+            renderWantedHUD();
+          }
+          if (typeof window.__applyRemoteQuestState === 'function') {
+            window.__applyRemoteQuestState(data);
+          }
+else {
               // Seed initial default state if document doesn't exist yet
               if (typeof window.__getCurrentQuestState === 'function') {
                 const init = window.__getCurrentQuestState();
