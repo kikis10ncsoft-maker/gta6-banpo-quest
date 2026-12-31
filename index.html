@@ -1708,11 +1708,14 @@ function initWifeQuestEditor() {
     document.getElementById('wife-edit-desc').value = quest?.desc || '';
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    modal.style.display = 'flex';
+    modal.style.zIndex = '9999';
   };
   const closeModal = () => {
     if (!modal) return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+    modal.style.display = 'none';
   };
 
   document.getElementById('btn-wife-open-add')?.addEventListener('click', () => openModal(null));
