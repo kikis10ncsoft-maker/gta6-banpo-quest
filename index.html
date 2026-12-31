@@ -1635,7 +1635,7 @@ renderWantedHUD();
       if (window.__syncWifeEditorVisibility) window.__syncWifeEditorVisibility();
     }
     // 와이프 모드에서 퀘스트 추가/수정 후 Firestore에 즉시 반영
-function upsertWifeQuest({ id = null, title, location, reward = 100, desc = '', coords = null }) {
+function upsertWifeQuest({ id = null, title, location, reward = 100, desc = '', coords = null, always = null }) {
   // 공백 제거 후 빈 제목이면 저장 중단
   const cleanTitle = String(title || '').trim();
   if (!cleanTitle) return;
@@ -1657,6 +1657,8 @@ function upsertWifeQuest({ id = null, title, location, reward = 100, desc = '', 
             desc: nextDesc,
             // 좌표가 없을 때만 기존 좌표 유지 후 프리셋 폴백
             coords: hasCoords ? coords : (q.coords || preset.coords)
+          // 상시 퀘스트 여부 (미전달 시 기존 값 유지)
+            always: typeof always === 'boolean' ? always : Boolean(q.always)
           }
         : q
     );
@@ -1669,6 +1671,7 @@ function upsertWifeQuest({ id = null, title, location, reward = 100, desc = '', 
       reward: Number(reward) || 100,
       desc: nextDesc,
       coords: hasCoords ? coords : preset.coords
+      always: Boolean(always)
     });
   }
 
@@ -1727,6 +1730,8 @@ function initWifeQuestEditor() {
     document.getElementById('wife-edit-location').value = quest?.location || (PRESET_SPOTS[0]?.name || '');
     document.getElementById('wife-edit-reward').value = quest?.reward ?? 100;
     document.getElementById('wife-edit-desc').value = quest?.desc || '';
+    const alwaysEl = document.getElementById('wife-edit-always');
+if (alwaysEl) alwaysEl.checked = Boolean(quest?.always);
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     modal.style.display = 'flex';
@@ -1754,13 +1759,14 @@ function initWifeQuestEditor() {
     const location = document.getElementById('wife-edit-location').value;
     const reward = Number(document.getElementById('wife-edit-reward').value) || 100;
     const desc = document.getElementById('wife-edit-desc').value;
-
+const always = Boolean(document.getElementById('wife-edit-always')?.checked);
+const currentQuest = id ? quests.find((q) => String(q.id) === String(id)) : null;
 try {
       // 완료 상태 목록이 비어 있거나 미정의일 때 빈 배열로 보정
       if (typeof completedIds === 'undefined' || completedIds === null) {
         window.completedIds = [];
       }
-      upsertWifeQuest({ id, title, location, reward, desc });
+     upsertWifeQuest({ id, title, location, reward, desc, coords: currentQuest?.coords || null, always });
       if (typeof saveQuests === 'function') saveQuests();
       if (typeof renderMap === 'function') renderMap();
       if (typeof renderAll === 'function') renderAll();
