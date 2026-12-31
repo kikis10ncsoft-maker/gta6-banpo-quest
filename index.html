@@ -1562,7 +1562,7 @@ renderWantedHUD();
         card.classList.remove('hidden');
         const q = quests[selectedIdx];
         const isDone = completedIds.has(q.id);
-        const isLocked = mode === 'husband' && selectedIdx > activeIdx && !isDone;
+        const isLocked = false; // 순서 제한 없이 언제든 진행 가능
 
         document.getElementById('card-cat-badge').textContent = `QUEST #${selectedIdx + 1}`;
         document.getElementById('card-diff-badge').textContent = q.difficulty || '보통';
@@ -1576,11 +1576,7 @@ renderWantedHUD();
           cBtn.disabled = true;
           cBtn.textContent = `COMPLETED (${formatUSD(q.reward)} EARNED)`;
           cBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-display font-bold text-xs cursor-not-allowed';
-        } else if (isLocked) {
-          cBtn.disabled = true;
-          cBtn.textContent = 'LOCKED · 이전 퀘스트 완료 필요';
-          cBtn.className = 'w-full py-2.5 rounded-xl bg-[#232036] text-slate-400 font-bold text-xs cursor-not-allowed';
-        } else {
+       } else {
           cBtn.disabled = false;
           cBtn.textContent = `MISSION COMPLETE (+${formatUSD(q.reward)})`;
           cBtn.className = 'w-full py-2.5 rounded-xl gtadb-gradient-glow text-white font-display font-black text-xs tracking-wider uppercase active:scale-[0.99] transition';
