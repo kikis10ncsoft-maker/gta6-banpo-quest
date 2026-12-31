@@ -1736,6 +1736,12 @@ function initWifeQuestEditor() {
 
     upsertWifeQuest({ id, title, location, reward, desc });
     localStorage.setItem('banpo_quests_v1', JSON.stringify(quests));
+    if (window.__banpoSync?.saveState) {
+      window.__banpoSync.saveState(quests, Array.from(completedIds));
+    }
+    if (typeof renderAll === 'function') renderAll();
+    if (typeof renderQuestList === 'function') renderQuestList();
+    if (typeof renderDetail === 'function') renderDetail();
     closeModal();
   });
 
