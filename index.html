@@ -1544,27 +1544,29 @@ renderWantedHUD();
       const listEl = document.getElementById('quest-list');
       listEl.innerHTML = '';
       quests.forEach((q, idx) => {
-        const isDone = completedIds.has(q.id);
-        const isSelected = idx === selectedIdx;
-        const isLocked = idx > activeIdx && !isDone;
+       const isDone = completedIds.has(q.id);
+    const isSelected = idx === selectedIdx;
+    const isLocked = !q?.always && idx > activeIdx && !isDone;
+    // 상시 퀘스트는 완료 기록이 있어도 취소선·체크 표시를 숨김
+    const isShowDone = Boolean(isDone && !q?.always);
 
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = `w-full text-left p-2.5 rounded-xl border transition flex items-center gap-2.5 ${
-          isSelected
-            ? 'bg-[#232036] border-[#e024a9] shadow-[0_0_12px_rgba(224,36,169,0.22)]'
-            : 'bg-[#1a1829] border-[#2d2842] hover:border-[#4b4270]'
-        } ${isDone ? 'opacity-65' : ''}`;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = `w-full text-left p-2.5 rounded-xl border transition flex items-center gap-2.5 ${
+      isSelected
+        ? 'bg-[#232036] border-[#e024a9] shadow-[0_0_12px_rgba(224,36,169,0.22)]'
+        : 'bg-[#1a1829] border-[#2d2842] hover:border-[#4b4270]'
+    }${isShowDone ? ' opacity-65' : ''}`;
 
-        item.innerHTML = `
-          <span class="w-7 h-7 rounded-full shrink-0 flex items-center justify-center font-display font-black text-xs border-2 border-white ${
-            isDone ? 'bg-emerald-500' : isLocked ? 'bg-slate-600' : 'bg-[#ef4444]'
-          } text-white">
-            ${isDone ? '✓' : idx + 1}
-          </span>
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-bold text-white truncate ${isDone ? 'line-through' : ''}">${q.title}</div>
-            <div class="text-[10px] text-slate-400 truncate">${q.location}</div>
+    item.innerHTML = `
+      <span class="w-7 h-7 rounded-full shrink-0 flex items-center justify-center font-display font-black text-xs border-2 border-white ${
+        isShowDone ? 'bg-emerald-500' : q?.always ? 'bg-fuchsia-600' : isLocked ? 'bg-slate-600' : 'bg-[#ef4444]'
+      } text-white">
+        ${isShowDone ? '✓' : q?.always ? '∞' : idx + 1}
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="text-xs font-bold text-white truncate ${isShowDone ? 'line-through' : ''}">${q.title}${q?.always ? ' · 상시' : ''}</div>
+        <div class="text-[10px] text-slate-400 truncate">${q.location}</div>
           </div>
           <span class="font-display font-extrabold text-xs text-[#4ade80] shrink-0">${formatUSD(q.reward)}</span>
         `;
