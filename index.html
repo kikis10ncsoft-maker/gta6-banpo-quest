@@ -1734,14 +1734,13 @@ function initWifeQuestEditor() {
     const reward = Number(document.getElementById('wife-edit-reward').value) || 100;
     const desc = document.getElementById('wife-edit-desc').value;
 
-    upsertWifeQuest({ id, title, location, reward, desc });
-    localStorage.setItem('banpo_quests_v1', JSON.stringify(quests));
-    if (window.__banpoSync?.saveState) {
-      window.__banpoSync.saveState(quests, Array.from(completedIds));
-    }
+   upsertWifeQuest({ id, title, location, reward, desc });
+    if (typeof saveQuests === 'function') saveQuests();
+    if (typeof renderMap === 'function') renderMap();
     if (typeof renderAll === 'function') renderAll();
-    if (typeof renderQuestList === 'function') renderQuestList();
-    if (typeof renderDetail === 'function') renderDetail();
+    if (window.__banpoSync?.saveState && typeof window.__getCurrentQuestState === 'function') {
+      window.__banpoSync.saveState(window.__getCurrentQuestState());
+    }
     closeModal();
   });
 
