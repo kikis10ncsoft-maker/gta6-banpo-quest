@@ -1566,7 +1566,7 @@ renderWantedHUD();
       </span>
       <div class="min-w-0 flex-1">
         <div class="text-xs font-bold text-white truncate ${isShowDone ? 'line-through' : ''}">${q.title}${q?.always ? ' · 상시' : ''}</div>
-        <div class="text-[10px] text-slate-400 truncate">${q.location}</div>
+        <div class="text-[10px] text-slate-400 truncate">${q.location}${q?.always && (q.doneCount || 0) > 0 ? ` · ${q.doneCount}회 완료 (${formatUSD((Number(q.reward) || 0) * (Number(q.doneCount) || 0))})` : ''}</div>
           </div>
           <span class="font-display font-extrabold text-xs text-[#4ade80] shrink-0">${formatUSD(q.reward)}</span>
         `;
@@ -1630,12 +1630,13 @@ if (isLocked) {
   cBtn.textContent = `COMPLETED (${formatUSD(q.reward)} EARNED)`;
   cBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-display font-bold text-xs cursor-not-allowed';
 } else {
-  cBtn.disabled = false;
-  cBtn.textContent = q?.always
-    ? `ALWAYS COMPLETE (+${formatUSD(q.reward)})`
-    : `MISSION COMPLETE (+${formatUSD(q.reward)})`;
-  cBtn.className = 'w-full py-2.5 rounded-xl gtadb-gradient-glow text-white font-display font-black text-xs tracking-wider uppercase active:scale-[0.99] transition';
-}
+    cBtn.disabled = false;
+    const doneCnt = Number(q?.doneCount) || 0;
+    cBtn.textContent = q?.always
+      ? `ALWAYS COMPLETE (+${formatUSD(q.reward)})${doneCnt > 0 ? ` · ${doneCnt}회 완료` : ''}`
+      : `MISSION COMPLETE (+${formatUSD(q.reward)})`;
+    cBtn.className = 'w-full py-2.5 rounded-xl gtadb-gradient-glow text-white font-display font-black text-xs tracking-wider uppercase active:scale-[0.99] transition';
+  }
       }
 
       renderMap();
@@ -1917,7 +1918,20 @@ try {
       // Complete Quest
       document.getElementById('btn-complete').addEventListener('click', () => {
         const q = quests[selectedIdx];
-        if (!q || completedIds.has(q.id)) return;
+     if (!q || (!q.always && completedIds.has(q.id))) return;
+    if (q?.always) {
+      q.doneCount = (Number(q.doneCount) || 0) + 1;
+      q.lastDoneAt = Date.now();
+      if (typeof saveQuests === 'function') saveQuests();
+      if (window.__banpoSync?.saveState) {
+        const safeCompleted = Array.isArray(completedIds) ? completedIds : Array.from(completedIds || []);
+        window.__banpoSync.saveState(quests, safeCompleted);
+      }
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof playMissionCompleteSound === 'function') playMissionCompleteSound(false);
+      if (typeof showToast === 'function') showToast(`상시 퀘스트 ${q.doneCount}회 완료! +${formatUSD(q.reward)}`);
+      return;
+    }
         completedIds.add(q.id);
         saveQuests();
         showToast(`MISSION PASSED! +${formatUSD(q.reward)}`);
