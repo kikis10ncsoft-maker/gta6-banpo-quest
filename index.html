@@ -1613,7 +1613,6 @@ renderWantedHUD();
         card.classList.remove('hidden');
         const q = quests[selectedIdx];
         const isDone = completedIds.has(q.id);
-        const isLocked = false; // 순서 제한 없이 언제든 진행 가능
 
         document.getElementById('card-cat-badge').textContent = `QUEST #${selectedIdx + 1}`;
         document.getElementById('card-diff-badge').textContent = q.difficulty || '보통';
