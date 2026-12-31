@@ -1622,16 +1622,19 @@ renderWantedHUD();
         document.getElementById('card-reward').textContent = formatUSD(q.reward);
         document.getElementById('card-desc').textContent = q.desc;
 
-        const cBtn = document.getElementById('btn-complete');
-        if (isDone) {
-          cBtn.disabled = true;
-          cBtn.textContent = `COMPLETED (${formatUSD(q.reward)} EARNED)`;
-          cBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-display font-bold text-xs cursor-not-allowed';
-       } else {
-          cBtn.disabled = false;
-          cBtn.textContent = `MISSION COMPLETE (+${formatUSD(q.reward)})`;
-          cBtn.className = 'w-full py-2.5 rounded-xl gtadb-gradient-glow text-white font-display font-black text-xs tracking-wider uppercase active:scale-[0.99] transition';
-        }
+      const cBtn = document.getElementById('btn-complete');
+const isLocked = Boolean(isDone && !q?.always);
+if (isLocked) {
+  cBtn.disabled = true;
+  cBtn.textContent = `COMPLETED (${formatUSD(q.reward)} EARNED)`;
+  cBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-display font-bold text-xs cursor-not-allowed';
+} else {
+  cBtn.disabled = false;
+  cBtn.textContent = q?.always
+    ? `ALWAYS COMPLETE (+${formatUSD(q.reward)})`
+    : `MISSION COMPLETE (+${formatUSD(q.reward)})`;
+  cBtn.className = 'w-full py-2.5 rounded-xl gtadb-gradient-glow text-white font-display font-black text-xs tracking-wider uppercase active:scale-[0.99] transition';
+}
       }
 
       renderMap();
