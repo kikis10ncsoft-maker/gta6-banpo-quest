@@ -1174,9 +1174,9 @@ renderWantedHUD();
       renderAll();
     };
 
-    function formatUSD(amount) {
-      return `$${Number(amount || 0).toLocaleString('en-US')}`;
-    }
+   function formatUSD(amount) {
+  return '❤️ ' + Number(amount || 0).toLocaleString('en-US');
+}
 
     function calcTotals() {
       const total = quests.reduce((sum, q) => sum + Number(q.reward || 0), 0);
