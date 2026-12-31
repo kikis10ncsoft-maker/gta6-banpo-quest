@@ -1636,16 +1636,28 @@ renderWantedHUD();
     }
     // 와이프 모드에서 퀘스트 추가/수정 후 Firestore에 즉시 반영
 function upsertWifeQuest({ id = null, title, location, reward = 100, desc = '', coords = null }) {
+  // 공백 제거 후 빈 제목이면 저장 중단
   const cleanTitle = String(title || '').trim();
   if (!cleanTitle) return;
 
   const preset = PRESET_SPOTS.find((s) => s.name === location) || PRESET_SPOTS[0];
-  const nextCoords = Array.isArray(coords) && coords.length === 2 ? coords : preset.coords;
+  const hasCoords = Array.isArray(coords) && coords.length === 2;
+  // 기존 desc가 덮어씌워지지 않도록 문자열로 정규화
+  const nextDesc = desc !== undefined ? String(desc) : '';
 
-  if (id) {
+  if (id !== null && id !== undefined && id !== '') {
+    const targetId = String(id);
     quests = quests.map((q) =>
-      q.id === id
-        ? { ...q, title: cleanTitle, location: location || q.location, reward: Number(reward) || 0, desc, coords: nextCoords }
+      String(q.id) === targetId
+        ? {
+            ...q,
+            title: cleanTitle,
+            location: location || q.location,
+            reward: Number(reward) || 0,
+            desc: nextDesc,
+            // 좌표가 없을 때만 기존 좌표 유지 후 프리셋 폴백
+            coords: hasCoords ? coords : (q.coords || preset.coords)
+          }
         : q
     );
   } else {
@@ -1655,18 +1667,27 @@ function upsertWifeQuest({ id = null, title, location, reward = 100, desc = '', 
       location: location || preset.name,
       difficulty: '보통',
       reward: Number(reward) || 100,
-      desc,
-      coords: nextCoords
+      desc: nextDesc,
+      coords: hasCoords ? coords : preset.coords
     });
   }
 
-  selectedIdx = Math.max(0, quests.findIndex((q) => (id ? q.id === id : q.title === cleanTitle)));
+  selectedIdx = Math.max(
+    0,
+    quests.findIndex((q) => (id ? String(q.id) === String(id) : q.title === cleanTitle))
+  );
+
+  if (typeof saveQuests === 'function') saveQuests();
   renderAll();
+
+  // Firestore setDoc에 undefined가 넘어가지 않도록 배열 보정
+  const safeCompleted = Array.isArray(completedIds)
+    ? completedIds
+    : (completedIds instanceof Set ? Array.from(completedIds) : []);
   if (window.__banpoSync?.saveState) {
-    window.__banpoSync.saveState(quests, Array.from(completedIds));
+    window.__banpoSync.saveState(quests, safeCompleted);
   }
 }
-
 // 와이프 모드 전용 퀘스트 추가/수정 버튼 자동 삽입 및 모달 연결
 function initWifeQuestEditor() {
   const completeBtn = document.getElementById('btn-complete');
