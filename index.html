@@ -1413,7 +1413,7 @@ renderWantedHUD();
       quests.forEach((q, idx) => {
         const isDone = completedIds.has(q.id);
         const isSelected = idx === selectedIdx;
-        const isLocked = mode === 'husband' && idx > activeIdx && !isDone;
+        const isLocked = false; // 순서 제한 없이 언제든 진행 가능
         const stateCls = isDone
           ? 'gtadb-marker-done'
           : isLocked
