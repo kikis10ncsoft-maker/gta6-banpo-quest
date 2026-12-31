@@ -1656,8 +1656,8 @@ function upsertWifeQuest({ id = null, title, location, reward = 100, desc = '', 
             reward: Number(reward) || 0,
             desc: nextDesc,
             // 좌표가 없을 때만 기존 좌표 유지 후 프리셋 폴백
-            coords: hasCoords ? coords : (q.coords || preset.coords)
-          // 상시 퀘스트 여부 (미전달 시 기존 값 유지)
+coords: hasCoords ? coords : (q.coords || preset.coords),
+            // 상시 퀘스트 여부 (미전달 시 기존 값 유지)
             always: typeof always === 'boolean' ? always : Boolean(q.always)
           }
         : q
