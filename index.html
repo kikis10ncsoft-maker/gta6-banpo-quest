@@ -1710,6 +1710,7 @@ function initWifeQuestEditor() {
     modal.classList.add('flex');
     modal.style.display = 'flex';
     modal.style.zIndex = '9999';
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
   };
   const closeModal = () => {
     if (!modal) return;
