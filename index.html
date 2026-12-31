@@ -654,6 +654,54 @@
         </button>
       </div>
     </div>
+    <!-- Wife Mode Quest Edit / Add Modal -->
+<div id="wife-quest-modal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4 bg-[#0c0b14]/85 backdrop-blur-md">
+  <div class="gtadb-popup rounded-2xl max-w-md w-full p-5 border border-fuchsia-500/40 space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 id="wife-modal-title" class="text-sm font-black text-white tracking-wide">✏️ 심부름 추가 / 수정</h3>
+      <button id="btn-wife-modal-close" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+    </div>
+
+    <input type="hidden" id="wife-edit-id" />
+
+    <div class="space-y-1">
+      <label class="text-[11px] font-bold text-slate-300">심부름 제목</label>
+      <input id="wife-edit-title" type="text" placeholder="예: 고터역 다이소 물티슈 2개"
+        class="w-full rounded-lg bg-[#12121e] border border-[#2d2842] px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400" />
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <div class="space-y-1">
+        <label class="text-[11px] font-bold text-slate-300">장소 (프리셋 선택 가능)</label>
+        <input id="wife-edit-location" type="text" list="wife-location-presets" placeholder="반포자이 마트"
+          class="w-full rounded-lg bg-[#12121e] border border-[#2d2842] px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400" />
+        <datalist id="wife-location-presets"></datalist>
+      </div>
+      <div class="space-y-1">
+        <label class="text-[11px] font-bold text-slate-300">보상 ($)</label>
+        <input id="wife-edit-reward" type="number" min="0" step="10" value="100"
+          class="w-full rounded-lg bg-[#12121e] border border-[#2d2842] px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400" />
+      </div>
+    </div>
+
+    <div class="space-y-1">
+      <label class="text-[11px] font-bold text-slate-300">상세 메모 (카톡 내용 붙여넣기)</label>
+      <textarea id="wife-edit-desc" rows="3" placeholder="브랜드, 수량, 옵션 등 메모를 입력하세요."
+        class="w-full rounded-lg bg-[#12121e] border border-[#2d2842] px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400"></textarea>
+    </div>
+
+    <div class="flex gap-2 pt-1">
+      <button id="btn-wife-save-quest" type="button"
+        class="flex-1 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-black text-xs transition active:scale-[0.98]">
+        저장 및 실시간 전송
+      </button>
+      <button id="btn-wife-modal-cancel" type="button"
+        class="px-4 py-2.5 rounded-xl bg-[#232036] hover:bg-[#2d2842] text-slate-200 font-bold text-xs transition">
+        취소
+      </button>
+    </div>
+  </div>
+</div>
   </div>
 
   <!-- Firebase Firestore Real-Time Sync Module -->
@@ -1584,8 +1632,122 @@ renderWantedHUD();
       }
 
       renderMap();
+      if (window.__syncWifeEditorVisibility) window.__syncWifeEditorVisibility();
     }
+    // 와이프 모드에서 퀘스트 추가/수정 후 Firestore에 즉시 반영
+function upsertWifeQuest({ id = null, title, location, reward = 100, desc = '', coords = null }) {
+  const cleanTitle = String(title || '').trim();
+  if (!cleanTitle) return;
 
+  const preset = PRESET_SPOTS.find((s) => s.name === location) || PRESET_SPOTS[0];
+  const nextCoords = Array.isArray(coords) && coords.length === 2 ? coords : preset.coords;
+
+  if (id) {
+    quests = quests.map((q) =>
+      q.id === id
+        ? { ...q, title: cleanTitle, location: location || q.location, reward: Number(reward) || 0, desc, coords: nextCoords }
+        : q
+    );
+  } else {
+    quests.push({
+      id: `wife_${Date.now()}`,
+      title: cleanTitle,
+      location: location || preset.name,
+      difficulty: '보통',
+      reward: Number(reward) || 100,
+      desc,
+      coords: nextCoords
+    });
+  }
+
+  selectedIdx = Math.max(0, quests.findIndex((q) => (id ? q.id === id : q.title === cleanTitle)));
+  renderAll();
+  if (window.__banpoSync?.saveState) {
+    window.__banpoSync.saveState(quests, Array.from(completedIds));
+  }
+}
+
+// 와이프 모드 전용 퀘스트 추가/수정 버튼 자동 삽입 및 모달 연결
+function initWifeQuestEditor() {
+  const completeBtn = document.getElementById('btn-complete');
+  if (completeBtn && !document.getElementById('wife-editor-actions')) {
+    const bar = document.createElement('div');
+    bar.id = 'wife-editor-actions';
+    bar.className = 'mt-2 flex gap-2 hidden';
+    bar.innerHTML = `
+      <button id="btn-wife-open-add" type="button"
+        class="flex-1 py-2 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/35 border border-fuchsia-400/50 text-fuchsia-200 font-bold text-[11px] transition">
+        + 새 심부름 추가
+      </button>
+      <button id="btn-wife-open-edit" type="button"
+        class="flex-1 py-2 rounded-xl bg-[#232036] hover:bg-[#2d2842] border border-white/15 text-slate-200 font-bold text-[11px] transition">
+        ✏️ 이 퀘스트 수정
+      </button>
+    `;
+    completeBtn.insertAdjacentElement('afterend', bar);
+  }
+
+  // 장소 자동완성(datalist) 채우기
+  const datalist = document.getElementById('wife-location-presets');
+  if (datalist && datalist.children.length === 0 && Array.isArray(PRESET_SPOTS)) {
+    PRESET_SPOTS.forEach((spot) => {
+      const opt = document.createElement('option');
+      opt.value = spot.name;
+      datalist.appendChild(opt);
+    });
+  }
+
+  const modal = document.getElementById('wife-quest-modal');
+  const openModal = (quest = null) => {
+    if (!modal) return;
+    document.getElementById('wife-modal-title').textContent = quest ? '✏️ 퀘스트 내용 수정' : '➕ 새 심부름 추가';
+    document.getElementById('wife-edit-id').value = quest?.id || '';
+    document.getElementById('wife-edit-title').value = quest?.title || '';
+    document.getElementById('wife-edit-location').value = quest?.location || (PRESET_SPOTS[0]?.name || '');
+    document.getElementById('wife-edit-reward').value = quest?.reward ?? 100;
+    document.getElementById('wife-edit-desc').value = quest?.desc || '';
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  };
+  const closeModal = () => {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  };
+
+  document.getElementById('btn-wife-open-add')?.addEventListener('click', () => openModal(null));
+  document.getElementById('btn-wife-open-edit')?.addEventListener('click', () => {
+    const current = quests[selectedIdx] || null;
+    openModal(current);
+  });
+  document.getElementById('btn-wife-modal-close')?.addEventListener('click', closeModal);
+  document.getElementById('btn-wife-modal-cancel')?.addEventListener('click', closeModal);
+
+  document.getElementById('btn-wife-save-quest')?.addEventListener('click', () => {
+    const id = document.getElementById('wife-edit-id').value || null;
+    const title = document.getElementById('wife-edit-title').value;
+    const location = document.getElementById('wife-edit-location').value;
+    const reward = Number(document.getElementById('wife-edit-reward').value) || 100;
+    const desc = document.getElementById('wife-edit-desc').value;
+
+    upsertWifeQuest({ id, title, location, reward, desc });
+    localStorage.setItem('banpo_quests_v1', JSON.stringify(quests));
+    closeModal();
+  });
+
+  // 모드에 따라 버튼 노출 토글용 전역 헬퍼
+  window.__syncWifeEditorVisibility = () => {
+    const bar = document.getElementById('wife-editor-actions');
+    if (!bar) return;
+    if (typeof mode !== 'undefined' && mode === 'wife') {
+      bar.classList.remove('hidden');
+    } else {
+      bar.classList.add('hidden');
+    }
+  };
+  window.__syncWifeEditorVisibility();
+
+}
     // =========================================================================
     // 7. Wire Events
     // =========================================================================
@@ -1632,6 +1794,7 @@ renderWantedHUD();
       initMap();
       renderPresets();
       renderAll();
+      initWifeQuestEditor();
 
       // Mode Toggles
       document.getElementById('mode-husband-btn').addEventListener('click', () => {
